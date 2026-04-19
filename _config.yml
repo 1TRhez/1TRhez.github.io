@@ -102,5 +102,5 @@ theme: hexo-theme-butterfly-dev
 ## Docs: https://hexo.io/docs/one-command-deployment
 deploy:
   type: git
-  repo: git@github.com:1TRhez/1TRhez.github.io.git
+  repository: https://github.com/1TRhez/1TRhez.github.io.git
   branch: main

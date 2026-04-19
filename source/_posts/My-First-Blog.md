@@ -1,15 +1,36 @@
 ---
 title: 更新日志~
-date: 2026-04-18 2:08:14、
+date: 2026-04-18 2:08:14
 ---
 
-# — — 更 新 日 志 🛠️ — —
+# — — (持续更新) 更 新 日 志 🛠️ — —
 
 ###### 其实是修bug日记 TvT
 
 ---
 
 ### 更新记录 (Changelog)
+
+<div style="border-left: 2px solid #49b1f5; padding-left: 20px; margin-left: 10px;">
+
+<div style="margin-bottom: 20px; position: relative;">
+<strong style="color: #49b1f5;">v1.0.2 | 2026-04-19 下午 (精简稳健版)</strong>
+<p>
+• <b>架构减负</b>：果断移除 <code>GitHub Actions</code> 自动化流，回归最纯粹、可控的本地手动部署模式。
+
+
+• <b>部署通道切换</b>：放弃受限的 SSH 22 端口，全面转向 <b>HTTPS 协议</b>，彻底解决 <code>Permission denied</code> 权限顽疾。
+
+
+• <b>图片逻辑重构</b>：针对 MarkText 自动转义问题，手动将图片语法改写为 HTML <code>&lt;img&gt;</code> 标签，解决路径渲染歧义，确保东莞一中游记图片完美显示。
+
+
+• <b>源码安全保障</b>：确立了“先 <code>git push</code> 备份源码，后 <code>hexo d</code> 部署网页”的双保流程，防止心血丢失。
+
+
+• <b>体验优化</b>：清理了昨晚调试留下的冗余配置文件，站点运行更加清爽。
+</p>
+</div>
 
 <div style="border-left: 2px solid #49b1f5; padding-left: 20px; margin-left: 10px;">
 
