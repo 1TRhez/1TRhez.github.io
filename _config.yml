@@ -55,6 +55,14 @@ prismjs:
   line_number: true
   tab_replace: ''
 
+# Markdown 渲染 (hexo-renderer-marked)
+## breaks: false 是必须的！
+## 默认的 breaks: true 会把正文里的单个换行渲染成 <br>，
+## 导致行间公式 $$...$$ 中间被插入 <br>，MathJax 无法识别，
+## 页面上会直接显示一堆 LaTeX 源码。关掉后公式才能正常渲染。
+marked:
+  breaks: false
+
 # Home page setting
 # path: Root path for your blogs index page. (default = '')
 # per_page: Posts displayed per page. (0 = disable pagination)
