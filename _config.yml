@@ -88,7 +88,11 @@ meta_generator: true
 date_format: YYYY-MM-DD
 time_format: HH:mm:ss
 ## updated_option supports 'mtime', 'date', 'empty'
-updated_option: 'mtime'
+## 用 'date' 而不是默认的 'mtime'：
+## 'mtime' 会把文件的修改时间当作文章更新时间，导致只要今天动过 md，
+## 文章顶部就会显示「更新于 <今天>」—— 即使内容时序上是几个月前的文章。
+## 'date' 让更新时间与发布时间一致，不会暴露真实的改动时间。
+updated_option: 'date'
 
 # Pagination
 ## Set per_page to 0 to disable pagination
