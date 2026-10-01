@@ -18,6 +18,11 @@ nav:
   fixed: false
 
 menu:
+  Home: / || fas fa-home
+  Archives: /archives/ || fas fa-archive
+  Tags: /tags/ || fas fa-tags
+  Categories: /categories/ || fas fa-folder-open
+  About: /about/ || fas fa-user
   # Home: / || fas fa-home
   # List||fas fa-list:
   #   Music: /music/ || fas fa-music
@@ -51,7 +56,7 @@ social:
   fab fa-qq: tencent://AddContact/?fromId=45&fromSubId=1&subcmd=all&uin=2399637029 || QQ || '#1296db'
   fas fa-envelope: mailto:saa.1trhez@gmail.com || Email || '#4a7dbe'
   fab fa-weixin: /img/wx-money.png || 微信 || '#119615'
-  # fab fa-weixin: /img/wx-money.png || 微信 || '#119615'
+  fab fa-steam: https://steamcommunity.com/id/saa_GG/ || Steam || '#171a21'
   # fas fa-envelope: mailto:xxxxxx@gmail.com || Email || '#4a7dbe'
 
 # --------------------------------------
@@ -473,9 +478,9 @@ busuanzi:
 math:
   # Choose: mathjax, katex
   # Leave it empty if you don't need math
-  use:
+  use: mathjax
   per_page: true
-  hide_scrollbar: false
+  hide_scrollbar: true
 
   mathjax:
     # Enable the contextual menu

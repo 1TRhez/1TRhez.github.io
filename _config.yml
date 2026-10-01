@@ -98,9 +98,17 @@ ignore:
 ## Themes: https://hexo.io/themes/
 theme: hexo-theme-butterfly-dev
 
+# Local Search (hexo-generator-searchdb)
+## 生成供主题本地搜索使用的索引文件
+search:
+  path: search.xml
+  field: post
+  content: true
+  format: striptags
+
 # Deployment
 ## Docs: https://hexo.io/docs/one-command-deployment
 deploy:
   type: git
-  repository: https://github.com/1TRhez/1TRhez.github.io.git
+  repository: git@github.com:1TRhez/1TRhez.github.io.git
   branch: main
