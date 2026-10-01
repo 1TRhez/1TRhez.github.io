@@ -59,3 +59,17 @@ twikoo:
 waline:
   serverURL:
   pageview: false
+
+# --------------------------------------
+# 侧边栏公告卡片
+# --------------------------------------
+# 中考已结束，原来的「正在备战中考」那行删掉了。
+# 想改文案改这里的 content，想整块关掉就把 card_announcement 的 enable 设成 false。
+aside:
+  card_announcement:
+    enable: true
+    content: |
+      Ciallo～(∠・ω< )⌒★ <br>
+      不定时更新~ 常来看看~ <br><br>
+      请我喝杯咖啡？❤️<br>
+      <img src="/img/wx-money.png" style="width:70%; border-radius: 8px; margin-top: 10px;">
