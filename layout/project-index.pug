@@ -1,0 +1,41 @@
+//- 项目列表页：网格卡片
+//-
+//- ⚠️ 注释必须用 //-（无缓冲）。用 // 的话 Pug 会把它当成「缓冲注释」，
+//-    把后面所有缩进内容原样输出成文本，整个模板等于失效。
+//-
+//- 用「绝对路径」写法（前导 /）继承主题框架，由 pug.config.js 的 basedir
+//- 指向主题 layout/。不能写相对的 includes/layout.pug —— hexo-renderer-pug
+//- 传的 filename 是主题里的假路径（theme/layout/<视图名>.pug，文件并不存在）。
+
+extends /includes/layout.pug
+
+block content
+  #page.proj-page
+    .proj-grid
+      if page.projects && page.projects.length
+        each item in page.projects
+          .proj-card
+            a.proj-cover(href=url_for('/projects/' + item.slug + '/'))
+              if item.cover
+                img(src=url_for(item.cover) alt=item.title loading='lazy')
+              else
+                .proj-mark= item.mark || (item.title || '?').slice(0, 1)
+            .proj-body
+              h3.proj-name
+                a(href=url_for('/projects/' + item.slug + '/'))= item.title
+              if item.subtitle
+                p.proj-sub= item.subtitle
+              if item.desc
+                p.proj-desc!= item.desc
+              if item.tags && item.tags.length
+                .proj-tags
+                  each t in item.tags
+                    span.proj-tag= t
+              .proj-actions
+                if item.links && item.links.length
+                  each link in item.links
+                    a.proj-btn(class=link.primary ? 'is-primary' : '' href=url_for(link.url) target='_blank' rel='noopener')= link.name
+                else
+                  a.proj-btn(href=url_for('/projects/' + item.slug + '/')) 查看详情
+      else
+        p 还没有项目，去 source/_data/projects.yml 里加一个吧。

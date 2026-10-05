@@ -1,0 +1,38 @@
+# 个人项目与作品
+#
+# 每新增一个项目，只需在 projects: 下加一条：
+#
+#   - slug: 网址路径（必填，用英文/数字/连字符，会生成 /projects/<slug>/）
+#     title: 项目名（必填）
+#     subtitle: 一句话副标题（可选）
+#     date: 2026-10-04（可选，用于排序，缺省按列表顺序）
+#     cover: 卡片小图，站内路径或完整网址（可选）
+#     mark: 无小图时显示的文字标（可选，缺省取 title 首字母）
+#     desc: 卡片上的简介（可选，支持 HTML）
+#     tags: [标签, 标签]（可选）
+#     links: 下载/跳转按钮（可选）
+#       - name: 按钮文字
+#         url: 链接
+#         primary: true（可选，实心主按钮）
+#
+# 详情页正文不写在这里，写在 source/projects/<slug>/index.md 里，
+# 那个文件的 front-matter 要带 layout: project 和 type: project。
+# ⚠️ 必须是「目录 + index.md」这个形式，不能写成 source/projects/<slug>.md，
+#    否则生成出来是 /projects/<slug>.html 而不是 /projects/<slug>/（见下方说明）。
+
+projects:
+  - slug: lumistdo
+    title: LumistDo 览明贴
+    subtitle: 一个贴着桌面的任务便签
+    date: 2026-10-04
+    cover: /Blogimg/lumistdo-presets-cover.jpg
+    desc: Windows 桌面任务清单。半透明圆角卡片，可置底、一键缩略，常驻内存几十 MB，不联网、不带数据库。
+    tags: [Windows, 桌面工具, 开源]
+    links:
+      - name: 下载 v1.3.2 安装包（31 MB）
+        url: https://github.com/1TRhez/LumistDo/releases/download/v1.3.2/LumistDo-Setup-v1.3.2.exe
+        primary: true
+      - name: 源码仓库
+        url: https://github.com/1TRhez/LumistDo
+      - name: 详细介绍
+        url: /2026/10/04/lumistdo/

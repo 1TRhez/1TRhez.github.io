@@ -61,6 +61,31 @@ waline:
   pageview: false
 
 # --------------------------------------
+# 顶栏导航菜单
+# --------------------------------------
+# ⚠️ 这里一旦写了 menu，就会【整体覆盖】主题默认的那 5 项，所以要全写出来。
+# 格式：显示名: 链接 || 图标（图标是 Font Awesome 6，可去 fontawesome.com 挑）
+# 加一个新按钮 = 在这里加一行 + 在 source/ 下建一个同名页面的 index.md
+menu:
+  Home: / || fas fa-home
+  Archives: /archives/ || fas fa-archive
+  Tags: /tags/ || fas fa-tags
+  Categories: /categories/ || fas fa-folder-open
+  Projects: /projects/ || fas fa-cube
+  About: /about/ || fas fa-user
+
+# --------------------------------------
+# 自定义样式注入
+# --------------------------------------
+# 项目页的网格卡片样式放在 source/css/projects.css，
+# 靠这里注入到 <head>，主题目录零改动。
+# 注意：主题默认的 sakura 樱花特效是 inject.bottom 里的数组，
+#       本文件不写 bottom，就不会覆盖掉它。
+inject:
+  head:
+    - <link rel="stylesheet" href="/css/projects.css">
+
+# --------------------------------------
 # 侧边栏公告卡片
 # --------------------------------------
 # 中考已结束，原来的「正在备战中考」那行删掉了。

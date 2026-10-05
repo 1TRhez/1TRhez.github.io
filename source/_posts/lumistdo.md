@@ -30,7 +30,7 @@ mathjax: false
 
 ## 长这样
 
-<img src="https://raw.githubusercontent.com/1TRhez/LumistDo/main/docs/img/main.png" width="340">
+<img src="/Blogimg/lumistdo-main.jpg" width="340">
 
 半透明的圆角卡片，边缘是羽化的，跟桌面背景之间没有硬邦邦的一条边。
 
@@ -70,6 +70,8 @@ mathjax: false
 那三个快捷键是注册成**系统级热键**的，所以在别的程序里打字也能触发 —— 想让它出现就出现，不用先去找窗口。
 
 配色有六套预设（深空 / 暖夜 / 毛玻璃 / 海洋 / 薰衣草 / 素白），不喜欢的话背景色和字体色也能单独挑。界面中英双语。
+
+<img src="/Blogimg/lumistdo-presets.jpg" width="620">
 
 ## 关于「轻」
 

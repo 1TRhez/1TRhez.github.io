@@ -1,0 +1,37 @@
+//- 项目详情页：简介卡片 + 下载按钮 + 正文
+//- 正文来自 source/projects/<slug>/index.md，已由 Hexo 渲染成 HTML。
+//-
+//- ⚠️ 注释必须用 //-（无缓冲）。用 // 的话 Pug 会把它当成「缓冲注释」，
+//-    把后面所有缩进内容原样输出成文本，整个模板等于失效。
+//-
+//- 用「绝对路径」写法（前导 /）继承主题框架，由 pug.config.js 的 basedir
+//- 指向主题 layout/。不能写相对的 includes/layout.pug —— hexo-renderer-pug
+//- 传的 filename 是主题里的假路径（theme/layout/<视图名>.pug，文件并不存在）。
+
+extends /includes/layout.pug
+
+block content
+  //- p = projects.yml 里同 slug 的那条（由 scripts/projects.js 挂上来），
+  //- 取不到就退回本页 front-matter，保证单独打开也不会崩
+  - var p = page.project || page
+  #page.proj-page
+    .proj-hero
+      if p.cover
+        img(src=url_for(p.cover) alt=p.title)
+      .proj-hero-text
+        h2= p.title || page.title
+        if p.subtitle
+          p= p.subtitle
+        if p.tags && p.tags.length
+          .proj-tags
+            each t in p.tags
+              span.proj-tag= t
+        if p.links && p.links.length
+          .proj-actions
+            each link in p.links
+              a.proj-btn(class=link.primary ? 'is-primary' : '' href=url_for(link.url) target='_blank' rel='noopener')= link.name
+
+    #article-container
+      != page.content
+
+    a.proj-back(href=url_for('/projects/')) ← 返回项目列表
