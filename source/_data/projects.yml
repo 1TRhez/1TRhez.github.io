@@ -25,7 +25,7 @@ projects:
     title: LumistDo 览明贴
     subtitle: 一个贴着桌面的任务便签
     date: 2026-10-04
-    cover: /Blogimg/lumistdo-presets-cover.jpg
+    cover: /Blogimg/lumistdo-cover.jpg
     desc: Windows 桌面任务清单。半透明圆角卡片，可置底、一键缩略，常驻内存几十 MB，不联网、不带数据库。
     tags: [Windows, 桌面工具, 开源]
     links:
