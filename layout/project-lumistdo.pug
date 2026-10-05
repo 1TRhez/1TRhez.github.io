@@ -73,8 +73,41 @@ html(lang='zh-CN')
                 |  源码仓库
             p.lumi-hero-meta
               | 免费 · 无需管理员权限 · 数据存在本地，不联网
+          //- 这里刻意不放截图，而是用 HTML + CSS 仿一个简易软件界面，
+          //- 好处：任意缩放都清晰、首屏不吃一张 260 KB 的图、能跟着主题色走。
           .lumi-hero-shot
-            img(src=shot('lumistdo-real-full.jpg') alt='LumistDo 浮在桌面上的毛玻璃效果' width='1120' height='1230')
+            .lumi-mock(role='img' aria-label='LumistDo 界面示意：一张浮在桌面上的半透明任务清单')
+              .lumi-mock-bar
+                span.lumi-mock-logo LUMISTDO
+                span.lumi-mock-bar-icons
+                  i.fas.fa-thumbtack
+                  i.fas.fa-plus
+                  i.fas.fa-lock-open
+              ul.lumi-mock-list
+                li
+                  span.lumi-mock-dot
+                  span 整理书架第二层
+                li
+                  span.lumi-mock-dot
+                  span 预约周四洗牙
+                li
+                  span.lumi-mock-dot
+                  span 把旅行照片备份到移动硬盘
+                li
+                  span.lumi-mock-dot
+                  span 给绿萝浇水
+                li
+                  span.lumi-mock-dot
+                  span 读完《设计心理学》第 3 章
+                li.lumi-mock-ghost
+                  span.lumi-mock-dot
+                  span 撕一张便利贴写点什么
+              .lumi-mock-foot
+                span.lumi-mock-done
+                  i.fas.fa-chevron-right
+                  |  已完成
+                  b 2
+                i.fas.fa-gear
       //- ---------- 一句话卖点 ----------
       section.lumi-strip
         .lumi-wrap.lumi-strip-inner
