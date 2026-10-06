@@ -36,6 +36,7 @@ block content
                   each link in item.links
                     a.proj-btn(class=link.primary ? 'is-primary' : '' href=url_for(link.url) target='_blank' rel='noopener')= link.name
                 else
-                  a.proj-btn(href=url_for('/projects/' + item.slug + '/')) 查看详情
+                  //- 没有外链的项目：详情页就是它自己的介绍页（如破晓 Spark Harness）
+                  a.proj-btn(href=url_for('/projects/' + item.slug + '/')) 进入介绍页
       else
         p 还没有项目，去 source/_data/projects.yml 里加一个吧。

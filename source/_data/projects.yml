@@ -21,6 +21,17 @@
 #    否则生成出来是 /projects/<slug>.html 而不是 /projects/<slug>/（见下方说明）。
 
 projects:
+  # 破晓的「详情页」就是它自己的介绍页：
+  #   site/index.html（原样发布，见 scripts/sparkharness-site.js）
+  # 生成后网址是 /projects/sparkharness/。所以这条不放「详细介绍」链接 —— 卡片点进去就是它。
+  - slug: sparkharness
+    title: 破晓 Spark Harness
+    subtitle: 把多家大模型当成一支团队来用的桌面工作台
+    date: 2026-10-05
+    cover: /Blogimg/sparkharness-cover.jpg
+    desc: Windows x64 桌面 AI 工作台。一家界面接入多家模型；「混元」让 4 个成员模型 + 1 个独立验收模型协同出终稿；「论衡」用你自己的任务做多模型对抗评测；还带视觉模型训练闭环。本地优先，数据与密钥都在你自己的电脑上。
+    tags: [Windows, AI 工具, 桌面应用]
+
   - slug: lumistdo
     title: LumistDo 览明贴
     subtitle: 一个贴着桌面的任务便签
