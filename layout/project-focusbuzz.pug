@@ -1,0 +1,197 @@
+//- ============================================================
+//- Focus Buzz 专注震动 —— 官网式介绍页（独立布局，不继承博客骨架）
+//-
+//- 和 project-lumistdo.pug 一样，这个文件刻意「不写 extends」：
+//-   一旦继承了主题的 includes/layout.pug，就会带上博客顶栏、侧边栏、
+//-   页脚、樱花、看板娘，那就不是官网了。所以从 doctype 开始自己写。
+//-
+//- 内容由 source/projects/focusbuzz/index.md 的 front-matter 提供：
+//-   layout: project-focusbuzz  ← 全靠这一行切过来
+//-
+//- ⚠️ pug 坑：注释必须用 //-，用 // 会把后面缩进的整段内容当文本吐出去
+//- ============================================================
+
+- var repo = 'https://github.com/1TRhez/focus-buzz'
+- var ver = '1.2.5'
+- var rpk = repo + '/raw/main/release/com.band.focusbuzz.debug.' + ver + '.rpk'
+- var shot = function (n) { return url_for('/Blogimg/' + n) }
+- var icon = url_for('/Blogimg/focusbuzz-icon.png')
+
+doctype html
+html(lang='zh-CN')
+  head
+    meta(charset='UTF-8')
+    meta(name='viewport' content='width=device-width, initial-scale=1.0, viewport-fit=cover')
+    title= (page.title || 'Focus Buzz') + ' · 不用看屏幕的番茄钟'
+    meta(name='description' content='Focus Buzz 专注震动 —— 小米手环 9 上的随机震动番茄钟。设一段专注时间，它会隔一会儿随机震你一下，把你从走神里拉回来。不出声、不打扰别人、随时戴上就走。开源自带源码，31 KB。')
+    meta(name='theme-color' content='#080b0c')
+    != favicon_tag('/Blogimg/focusbuzz-icon.png')
+    link(rel='apple-touch-icon' href=icon)
+    //- 图标用 Font Awesome，和博客同一份本地文件，不额外发外链
+    link(rel='stylesheet' href=url_for(theme.asset.fontawesome))
+    link(rel='stylesheet' href=url_for('/css/focusbuzz-site.css'))
+
+  body.fb
+    //- ---------- 顶部导航 ----------
+    header.fb-nav
+      .fb-wrap.fb-nav-inner
+        a.fb-brand(href='#top')
+          img.fb-brand-icon(src=icon alt='Focus Buzz 图标' width='24' height='24')
+          span.fb-brand-name FOCUS BUZZ
+          span.fb-brand-sub 专注震动
+        nav.fb-nav-links
+          a(href='#how') 怎么用
+          a(href='#look') 界面
+          a(href='#install') 装到手环
+          a.fb-nav-blog(href=url_for('/projects/'))
+            i.fas.fa-arrow-left
+            |  返回博客
+
+    main#top
+      //- ---------- 主视觉 ----------
+      section.fb-hero
+        .fb-wrap.fb-hero-inner
+          .fb-hero-text
+            img.fb-hero-icon(src=icon alt='Focus Buzz 图标' width='46' height='46')
+            p.fb-eyebrow 开源 · 小米手环 9 · 31 KB
+            h1.fb-h1 不用看屏幕的<br>番茄钟
+            p.fb-lead
+              | 设好时长就可以不管它了。它会在随机的时间点轻轻震你一下，
+              | 把你从走神里拉回来 —— 不出声、不用抬手看、也不打扰坐在旁边的人。
+              | 戴上就能开始，没有别的准备动作。
+            .fb-cta
+              a.fb-btn.fb-btn-primary(href='#install')
+                i.fas.fa-mobile-screen
+                |  看看怎么装
+              a.fb-btn(href=repo target='_blank' rel='noopener')
+                i.fab.fa-github
+                |  源码仓库
+            p.fb-hero-meta
+              | MIT · 纯 JS / UX，无第三方库 · 设置只存在手环上
+          .fb-hero-shot
+            img(src=shot('focusbuzz-band.png') alt='Focus Buzz 戴在小米手环 9 上：1:00:00 倒计时、进度条和绿色的开始按钮' width='260' height='760')
+
+      //- ---------- 一句话卖点 ----------
+      section.fb-strip
+        .fb-wrap.fb-strip-inner
+          .fb-strip-item
+            strong 不用看屏幕
+            span 震三下 = 歇 10 秒，震一下 = 继续
+          .fb-strip-item
+            strong 不打扰别人
+            span 只有你感觉得到的提醒
+          .fb-strip-item
+            strong 随时开
+            span 抬手按一下，没有别的步骤
+          .fb-strip-item
+            strong 31 KB
+            span 一个快应用，不占手环内存
+
+      //- ---------- 它怎么转 ----------
+      section.fb-section#how
+        .fb-wrap
+          p.fb-eyebrow 怎么用
+          h2.fb-h2 一段专注，被切成很多个「随时可能」的提醒
+          p.fb-section-lead
+            | 普通番茄钟是「25 分钟后响一次」，你会在最后几分钟开始等它。
+            | 这里是每一轮都重新抽一个时间点，你等不到，只能干活。
+          ol.fb-steps
+            li
+              span.fb-step-n 1
+              strong 开始专注
+              p 选好专注时长（默认 60 分），按一下底部按钮就开始。中途能暂停、长按能重置本轮。
+            li
+              span.fb-step-n 2
+              strong 随机等着
+              p 在 5–15 分钟之间重新抽一个时间点。每一轮都重新抽，不会连着两次撞在一起。
+            li
+              span.fb-step-n 3
+              strong 震三下
+              p 到点连震三下。同时倒计时数字变灰 10 秒 —— 但计时不停，别停下来。
+            li
+              span.fb-step-n 4
+              strong 震一下，继续
+              p 10 秒后数字变回白色，再震一下。整个过程你都不用抬手看屏幕。
+
+      //- ---------- 三个顺手的地方 ----------
+      section.fb-section
+        .fb-wrap
+          p.fb-eyebrow 细节
+          h2.fb-h2 一块屏幕只有 192 像素宽，所以每个东西都得有理由
+          .fb-features
+            .fb-feature
+              .fb-feature-icon
+                i.fas.fa-circle-play
+              h3 一个按钮管所有事
+              p 底部就一个绿色主按钮：开始 / 暂停 / 继续。暂停之后右侧才长出一个等宽的「重置」，点了继续它又收回去。
+            .fb-feature
+              .fb-feature-icon
+                i.fas.fa-sliders
+              h3 设置不收起来
+              p 设置不是另一个页面，是同一页里翻上来的面板。改完立刻生效，不用退出重进。
+            .fb-feature
+              .fb-feature-icon
+                i.fas.fa-clock-rotate-left
+              h3 关掉也记得住
+              p 时长、间隔、亮屏开关都存在手环本地。退出应用、重启手环，回来还是你上次设的。
+
+      //- ---------- 界面 ----------
+      section.fb-section.fb-section-alt#look
+        .fb-wrap
+          p.fb-eyebrow 界面
+          h2.fb-h2 三块屏幕
+          p.fb-section-lead 主界面、暂停、设置。药丸屏的上下圆弧区不放任何内容，所有元素压在 170 像素宽以内。
+          .fb-shots
+            figure.fb-shot-card
+              .fb-shot-img
+                img(src=shot('focusbuzz-main.png') alt='主界面：1:00:00 倒计时、计划 60 分钟、进度条、已提示 0 次、绿色开始按钮' width='384' height='980' loading='lazy')
+              figcaption
+                strong 主界面
+                span 倒计时 + 进度条 + 已提示次数，其余全留白
+            figure.fb-shot-card
+              .fb-shot-img
+                img(src=shot('focusbuzz-paused.png') alt='暂停状态：主按钮收窄成「继续」，右侧出现等宽的「重置」' width='384' height='980' loading='lazy')
+              figcaption
+                strong 暂停
+                span 主按钮收窄，「重置」这时候才出现
+            figure.fb-shot-card
+              .fb-shot-img
+                img.fb-shot-device(src=shot('focusbuzz-settings.png') alt='设置面板：专注时长、最短间隔、最长间隔、专注时常亮、试一下震动' width='260' height='760' loading='lazy')
+              figcaption
+                strong 设置
+                span 加减号长按可以连续调，改完立刻生效
+
+      //- ---------- 装到手环 ----------
+      section.fb-section#install
+        .fb-wrap.fb-narrow
+          p.fb-eyebrow 装到手环
+          h2.fb-h2 它不在应用商店里
+          .fb-note
+            p
+              strong 第三方快应用没有官方安装入口。
+              | 目前只能走非官方路线（表盘自定义工具，或者 root / LSPatch 加 Xposed 模块）。
+              | 装之前先卸载旧包，手环固件更新随时可能堵住这些口子，也有人装完卡在 logo 上。
+              | 这些步骤和风险都写在 README 里了 —— 请先看完再动手。
+          .fb-download-card
+            .fb-download-info
+              strong Focus Buzz v#{ver}
+              span 小米手环 9 · 快应用包 31 KB
+            .fb-cta
+              a.fb-btn.fb-btn-primary(href=rpk target='_blank' rel='noopener')
+                i.fas.fa-download
+                |  下载 rpk
+              a.fb-btn(href=repo target='_blank' rel='noopener') 看 README
+
+    //- ---------- 页脚 ----------
+    footer.fb-footer
+      .fb-wrap.fb-footer-inner
+        .fb-footer-left
+          strong Focus Buzz 专注震动
+          span 一个不用看屏幕的番茄钟
+        .fb-footer-right
+          a(href=repo target='_blank' rel='noopener')
+            i.fab.fa-github
+            |  1TRhez/focus-buzz
+          a(href=url_for('/projects/')) 返回项目列表
+          a(href=url_for('/')) 回到博客
+        p.fb-footer-note 本站由 Hexo + Butterfly 驱动 · 项目页为独立设计

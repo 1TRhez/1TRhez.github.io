@@ -21,6 +21,22 @@
 #    否则生成出来是 /projects/<slug>.html 而不是 /projects/<slug>/（见下方说明）。
 
 projects:
+  - slug: focusbuzz
+    title: Focus Buzz 专注震动
+    subtitle: 一个不用看屏幕的番茄钟
+    date: 2026-11-01
+    cover: /Blogimg/focusbuzz-cover.jpg
+    desc: 小米手环 9 上的随机震动番茄钟。设一段专注时间，它会在随机的时刻轻轻震你一下，把你从走神里拉回来 —— 不出声、不用看屏幕、也不打扰旁边的人。纯 JS / UX，31 KB。
+    tags: [小米手环, 快应用, 效率工具]
+    links:
+      - name: 下载 rpk（31 KB）
+        url: https://github.com/1TRhez/focus-buzz/raw/main/release/com.band.focusbuzz.debug.1.2.5.rpk
+        primary: true
+      - name: 源码仓库
+        url: https://github.com/1TRhez/focus-buzz
+      - name: 详细介绍
+        url: /2026/11/01/focus-buzz/
+
   # 破晓的「详情页」就是它自己的介绍页：
   #   site/index.html（原样发布，见 scripts/sparkharness-site.js）
   # 生成后网址是 /projects/sparkharness/。所以这条不放「详细介绍」链接 —— 卡片点进去就是它。
