@@ -438,18 +438,23 @@ h2.section-title {
   color: transparent;
 }
 /* 关键词用暖白重字重 + 底部一道主色笔画，比换字体更贴近应用的标题处理 */
+.hero__title .line { white-space: nowrap; }
 .hero__title .ink {
+  position: relative;
   font-weight: 700;
   letter-spacing: 0;
 }
+/* 笔画必须是绝对定位：早先用 inline-block + width:100% 时，伪元素占了整行宽度，
+   把「来用」挤到下一行，标题第三行只剩两个字。绝对定位后不再参与排版。 */
 .hero__title .ink::after {
   content: '';
-  display: inline-block;
-  width: 100%;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0.02em;
   height: 3px;
-  margin-left: 2px;
-  vertical-align: 6px;
   border-radius: 2px;
+  pointer-events: none;
   background: linear-gradient(90deg, var(--accent), var(--accent-3) 70%, transparent);
 }
 
