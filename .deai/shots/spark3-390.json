@@ -1,0 +1,219 @@
+{
+  "url": "file:///D:/11my_webiside/myBlog/site/index.html",
+  "vw": 390,
+  "docH": 23627,
+  "lowContrast": [
+    {
+      "cls": "accent",
+      "fs": 36,
+      "cr": 1,
+      "need": 3,
+      "color": "rgba(0, 0, 0, 0)",
+      "bg": "rgb(9,10,12)",
+      "text": "把多家大模型"
+    },
+    {
+      "cls": "member__state state--fail",
+      "fs": 11.5,
+      "cr": 3.91,
+      "need": 4.5,
+      "color": "rgb(196, 91, 97)",
+      "bg": "rgb(41,28,31)",
+      "text": "已降级"
+    }
+  ],
+  "tapSmall": [
+    {
+      "w": 185,
+      "h": 34,
+      "cls": "brand",
+      "label": "破晓 Spark Harness 首页"
+    },
+    {
+      "w": 36,
+      "h": 36,
+      "cls": "icon-btn",
+      "label": "切换界面动效"
+    },
+    {
+      "w": 36,
+      "h": 36,
+      "cls": "icon-btn",
+      "label": "切换配色方案"
+    },
+    {
+      "w": 24,
+      "h": 24,
+      "cls": "mock__ctrl",
+      "label": "暂停或继续界面动画"
+    },
+    {
+      "w": 38,
+      "h": 38,
+      "cls": "rail-btn",
+      "label": "上一组截图"
+    },
+    {
+      "w": 38,
+      "h": 38,
+      "cls": "rail-btn",
+      "label": "下一组截图"
+    },
+    {
+      "w": 55,
+      "h": 30,
+      "cls": "",
+      "label": "七大视图"
+    },
+    {
+      "w": 55,
+      "h": 30,
+      "cls": "",
+      "label": "混元协作"
+    },
+    {
+      "w": 55,
+      "h": 30,
+      "cls": "",
+      "label": "论衡评测"
+    },
+    {
+      "w": 55,
+      "h": 30,
+      "cls": "",
+      "label": "视觉训练"
+    },
+    {
+      "w": 55,
+      "h": 30,
+      "cls": "",
+      "label": "插件体系"
+    },
+    {
+      "w": 68,
+      "h": 30,
+      "cls": "",
+      "label": "数据与备份"
+    },
+    {
+      "w": 68,
+      "h": 30,
+      "cls": "",
+      "label": "权限与审批"
+    },
+    {
+      "w": 41,
+      "h": 30,
+      "cls": "",
+      "label": "快捷键"
+    },
+    {
+      "w": 38,
+      "h": 38,
+      "cls": "totop",
+      "label": "返回顶部"
+    }
+  ],
+  "clipped": [],
+  "tables": [
+    {
+      "tableW": 964,
+      "parentW": 350,
+      "scrollW": 964,
+      "parentOverflowX": "auto",
+      "rows": 12,
+      "cols": 6
+    }
+  ],
+  "imgNoSize": [
+    {
+      "src": "",
+      "w": 0,
+      "h": 0
+    }
+  ],
+  "headingSkips": [
+    {
+      "from": 2,
+      "to": 4,
+      "text": "功能"
+    }
+  ],
+  "tiny": [
+    {
+      "cls": "brand__en",
+      "fs": 9.5,
+      "text": "SPARK HARNESS"
+    },
+    {
+      "cls": "mock__title",
+      "fs": 11.5,
+      "text": "破晓 Spark Harness — 对话"
+    },
+    {
+      "cls": "tag",
+      "fs": 10.5,
+      "text": "独立的第 5 个槽位"
+    },
+    {
+      "cls": "en",
+      "fs": 10.5,
+      "text": "safeStorage"
+    },
+    {
+      "cls": "en",
+      "fs": 10.5,
+      "text": "Local files"
+    },
+    {
+      "cls": "en",
+      "fs": 10.5,
+      "text": "Permission modes"
+    },
+    {
+      "cls": "en",
+      "fs": 10.5,
+      "text": "Approval center"
+    },
+    {
+      "cls": "en",
+      "fs": 10.5,
+      "text": "Allow & deny lists"
+    },
+    {
+      "cls": "en",
+      "fs": 10.5,
+      "text": "Honest limits"
+    },
+    {
+      "cls": "en",
+      "fs": 10.5,
+      "text": "Design tokens"
+    },
+    {
+      "cls": "en",
+      "fs": 10.5,
+      "text": "Motion contract"
+    },
+    {
+      "cls": "en",
+      "fs": 10.5,
+      "text": "Setup · 约 81.8 MB"
+    },
+    {
+      "cls": "en",
+      "fs": 10.5,
+      "text": "Portable · 约 111.8 MB"
+    },
+    {
+      "cls": "brand__en",
+      "fs": 9.5,
+      "text": "SPARK HARNESS"
+    }
+  ],
+  "anchors": [],
+  "stickyNavH": 64,
+  "anchorScrollMargin": "0px",
+  "pageOverflowX": 0,
+  "reducedMotionQuery": false
+}

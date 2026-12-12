@@ -1,0 +1,905 @@
+{
+  "url": "file:///D:/11my_webiside/myBlog/public/projects/sparkharness/index.html",
+  "vw": 1440,
+  "docH": 15203,
+  "lowContrast": [
+    {
+      "cls": "brand__en",
+      "fs": 9.5,
+      "cr": 3.09,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(9,10,12)",
+      "text": "SPARK HARNESS"
+    },
+    {
+      "cls": "eyebrow",
+      "fs": 12.5,
+      "cr": 3.09,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(9,10,12)",
+      "text": "Windows x64 桌面应用 · 版本 1.0.0"
+    },
+    {
+      "cls": "accent",
+      "fs": 56,
+      "cr": 1,
+      "need": 3,
+      "color": "rgba(0, 0, 0, 0)",
+      "bg": "rgb(9,10,12)",
+      "text": "把多家大模型"
+    },
+    {
+      "cls": "hero__latin",
+      "fs": 12,
+      "cr": 3.09,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(9,10,12)",
+      "text": "Local-first multi-model AI workbench"
+    },
+    {
+      "cls": "mock__title",
+      "fs": 11.5,
+      "cr": 2.81,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(21,23,25)",
+      "text": "破晓 Spark Harness — 对话"
+    },
+    {
+      "cls": "mock__tag",
+      "fs": 10,
+      "cr": 2.81,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(21,23,25)",
+      "text": "界面示意"
+    },
+    {
+      "cls": "",
+      "fs": 21,
+      "cr": 3.09,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(9,10,12)",
+      "text": "个"
+    },
+    {
+      "cls": "",
+      "fs": 21,
+      "cr": 3.09,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(9,10,12)",
+      "text": "+1"
+    },
+    {
+      "cls": "",
+      "fs": 21,
+      "cr": 3.09,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(9,10,12)",
+      "text": "字节"
+    },
+    {
+      "cls": "eyebrow",
+      "fs": 12.5,
+      "cr": 3.09,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(9,10,12)",
+      "text": "界面实拍"
+    },
+    {
+      "cls": "eyebrow",
+      "fs": 12.5,
+      "cr": 2.93,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(16,18,20)",
+      "text": "它要解决什么"
+    },
+    {
+      "cls": "eyebrow",
+      "fs": 12.5,
+      "cr": 3.09,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(9,10,12)",
+      "text": "功能全貌"
+    },
+    {
+      "cls": "view-tab__en",
+      "fs": 10,
+      "cr": 2.81,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(21,23,25)",
+      "text": "Dialogue"
+    },
+    {
+      "cls": "view-tab__key",
+      "fs": 10.5,
+      "cr": 2.81,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(21,23,25)",
+      "text": "Ctrl+1"
+    },
+    {
+      "cls": "view-tab__idx",
+      "fs": 11,
+      "cr": 3.09,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(9,10,12)",
+      "text": "2"
+    },
+    {
+      "cls": "view-tab__en",
+      "fs": 10,
+      "cr": 3.09,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(9,10,12)",
+      "text": "Council"
+    },
+    {
+      "cls": "view-tab__key",
+      "fs": 10.5,
+      "cr": 3.09,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(9,10,12)",
+      "text": "Ctrl+2"
+    },
+    {
+      "cls": "view-tab__idx",
+      "fs": 11,
+      "cr": 3.09,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(9,10,12)",
+      "text": "3"
+    },
+    {
+      "cls": "view-tab__en",
+      "fs": 10,
+      "cr": 3.09,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(9,10,12)",
+      "text": "Arena"
+    },
+    {
+      "cls": "view-tab__key",
+      "fs": 10.5,
+      "cr": 3.09,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(9,10,12)",
+      "text": "Ctrl+3"
+    },
+    {
+      "cls": "view-tab__idx",
+      "fs": 11,
+      "cr": 3.09,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(9,10,12)",
+      "text": "4"
+    },
+    {
+      "cls": "view-tab__en",
+      "fs": 10,
+      "cr": 3.09,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(9,10,12)",
+      "text": "Forge"
+    },
+    {
+      "cls": "view-tab__key",
+      "fs": 10.5,
+      "cr": 3.09,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(9,10,12)",
+      "text": "Ctrl+4"
+    },
+    {
+      "cls": "view-tab__idx",
+      "fs": 11,
+      "cr": 3.09,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(9,10,12)",
+      "text": "5"
+    },
+    {
+      "cls": "view-tab__en",
+      "fs": 10,
+      "cr": 3.09,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(9,10,12)",
+      "text": "Tools"
+    },
+    {
+      "cls": "view-tab__key",
+      "fs": 10.5,
+      "cr": 3.09,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(9,10,12)",
+      "text": "Ctrl+5"
+    },
+    {
+      "cls": "view-tab__idx",
+      "fs": 11,
+      "cr": 3.09,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(9,10,12)",
+      "text": "6"
+    },
+    {
+      "cls": "view-tab__en",
+      "fs": 10,
+      "cr": 3.09,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(9,10,12)",
+      "text": "Settings"
+    },
+    {
+      "cls": "view-tab__key",
+      "fs": 10.5,
+      "cr": 3.09,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(9,10,12)",
+      "text": "Ctrl+6"
+    },
+    {
+      "cls": "view-tab__idx",
+      "fs": 11,
+      "cr": 3.09,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(9,10,12)",
+      "text": "7"
+    },
+    {
+      "cls": "view-tab__en",
+      "fs": 10,
+      "cr": 3.09,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(9,10,12)",
+      "text": "Stats"
+    },
+    {
+      "cls": "view-tab__key",
+      "fs": 10.5,
+      "cr": 3.09,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(9,10,12)",
+      "text": "Ctrl+7"
+    },
+    {
+      "cls": "view-panel__en",
+      "fs": 11,
+      "cr": 2.93,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(16,18,20)",
+      "text": "Dialogue"
+    },
+    {
+      "cls": "eyebrow",
+      "fs": 12.5,
+      "cr": 2.93,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(16,18,20)",
+      "text": "核心差异一"
+    },
+    {
+      "cls": "member__sub",
+      "fs": 12,
+      "cr": 2.93,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(16,18,20)",
+      "text": "独立会话 · 独立上下文 · 可用工具"
+    },
+    {
+      "cls": "member__sub",
+      "fs": 12,
+      "cr": 2.93,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(16,18,20)",
+      "text": "失败被隔离，原因记录并标出"
+    },
+    {
+      "cls": "member__state state--fail",
+      "fs": 11.5,
+      "cr": 3.91,
+      "need": 4.5,
+      "color": "rgb(196, 91, 97)",
+      "bg": "rgb(41,28,31)",
+      "text": "已降级"
+    },
+    {
+      "cls": "eyebrow",
+      "fs": 12.5,
+      "cr": 3.09,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(9,10,12)",
+      "text": "核心差异二"
+    },
+    {
+      "cls": "axis__val",
+      "fs": 12,
+      "cr": 3.09,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(9,10,12)",
+      "text": "92 / 100"
+    },
+    {
+      "cls": "axis__val",
+      "fs": 12,
+      "cr": 3.09,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(9,10,12)",
+      "text": "86 / 100"
+    },
+    {
+      "cls": "axis__val",
+      "fs": 12,
+      "cr": 3.09,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(9,10,12)",
+      "text": "78 / 100"
+    },
+    {
+      "cls": "axis__val",
+      "fs": 12,
+      "cr": 3.09,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(9,10,12)",
+      "text": "64 / 100"
+    },
+    {
+      "cls": "eyebrow",
+      "fs": 12.5,
+      "cr": 2.93,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(16,18,20)",
+      "text": "与主流方案对比"
+    },
+    {
+      "cls": "",
+      "fs": 12.5,
+      "cr": 2.81,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(21,23,25)",
+      "text": "ChatGPT / Claude / Gemini"
+    },
+    {
+      "cls": "",
+      "fs": 12.5,
+      "cr": 2.81,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(21,23,25)",
+      "text": "Cursor / Windsurf / Copilot"
+    },
+    {
+      "cls": "",
+      "fs": 12.5,
+      "cr": 2.81,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(21,23,25)",
+      "text": "各类多模型聊天前端"
+    },
+    {
+      "cls": "",
+      "fs": 12.5,
+      "cr": 2.81,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(21,23,25)",
+      "text": "Ollama / LM Studio"
+    },
+    {
+      "cls": "eyebrow",
+      "fs": 12.5,
+      "cr": 3.09,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(9,10,12)",
+      "text": "扩展"
+    },
+    {
+      "cls": "plugin-cat__n",
+      "fs": 12,
+      "cr": 3.09,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(9,10,12)",
+      "text": "8"
+    },
+    {
+      "cls": "plugin-cat__n",
+      "fs": 12,
+      "cr": 3.09,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(9,10,12)",
+      "text": "7"
+    },
+    {
+      "cls": "plugin-cat__n",
+      "fs": 12,
+      "cr": 3.09,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(9,10,12)",
+      "text": "6"
+    },
+    {
+      "cls": "",
+      "fs": 13,
+      "cr": 3.09,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(9,10,12)",
+      "text": "个工具 · 共 54 个"
+    },
+    {
+      "cls": "eyebrow",
+      "fs": 12.5,
+      "cr": 2.93,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(16,18,20)",
+      "text": "核心差异三"
+    },
+    {
+      "cls": "eyebrow",
+      "fs": 12.5,
+      "cr": 3.09,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(9,10,12)",
+      "text": "核心优势"
+    },
+    {
+      "cls": "eyebrow",
+      "fs": 12.5,
+      "cr": 2.93,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(16,18,20)",
+      "text": "核心差异四"
+    },
+    {
+      "cls": "en",
+      "fs": 10.5,
+      "cr": 2.93,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(16,18,20)",
+      "text": "SQLite"
+    },
+    {
+      "cls": "en",
+      "fs": 10.5,
+      "cr": 2.93,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(16,18,20)",
+      "text": "safeStorage"
+    },
+    {
+      "cls": "en",
+      "fs": 10.5,
+      "cr": 2.93,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(16,18,20)",
+      "text": "Metrics"
+    },
+    {
+      "cls": "en",
+      "fs": 10.5,
+      "cr": 2.93,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(16,18,20)",
+      "text": "Local files"
+    },
+    {
+      "cls": "eyebrow",
+      "fs": 12.5,
+      "cr": 3.09,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(9,10,12)",
+      "text": "安全模型"
+    },
+    {
+      "cls": "en",
+      "fs": 10.5,
+      "cr": 2.93,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(16,18,20)",
+      "text": "Permission modes"
+    },
+    {
+      "cls": "en",
+      "fs": 10.5,
+      "cr": 2.93,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(16,18,20)",
+      "text": "Approval center"
+    },
+    {
+      "cls": "en",
+      "fs": 10.5,
+      "cr": 2.93,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(16,18,20)",
+      "text": "Allow & deny lists"
+    },
+    {
+      "cls": "en",
+      "fs": 10.5,
+      "cr": 2.93,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(16,18,20)",
+      "text": "Honest limits"
+    },
+    {
+      "cls": "eyebrow",
+      "fs": 12.5,
+      "cr": 2.93,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(16,18,20)",
+      "text": "界面"
+    },
+    {
+      "cls": "en",
+      "fs": 10.5,
+      "cr": 2.93,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(16,18,20)",
+      "text": "Design tokens"
+    },
+    {
+      "cls": "en",
+      "fs": 10.5,
+      "cr": 2.93,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(16,18,20)",
+      "text": "Motion contract"
+    },
+    {
+      "cls": "eyebrow",
+      "fs": 12.5,
+      "cr": 3.09,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(9,10,12)",
+      "text": "获取与安装"
+    },
+    {
+      "cls": "en",
+      "fs": 10.5,
+      "cr": 2.93,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(16,18,20)",
+      "text": "Setup · 约 81.8 MB"
+    },
+    {
+      "cls": "en",
+      "fs": 10.5,
+      "cr": 2.93,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(16,18,20)",
+      "text": "Portable · 约 111.8 MB"
+    },
+    {
+      "cls": "eyebrow",
+      "fs": 12.5,
+      "cr": 2.93,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(16,18,20)",
+      "text": "快捷键"
+    },
+    {
+      "cls": "",
+      "fs": 12.5,
+      "cr": 2.93,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(16,18,20)",
+      "text": "功能"
+    },
+    {
+      "cls": "",
+      "fs": 12.5,
+      "cr": 2.93,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(16,18,20)",
+      "text": "技术"
+    },
+    {
+      "cls": "",
+      "fs": 12.5,
+      "cr": 2.93,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(16,18,20)",
+      "text": "说明"
+    },
+    {
+      "cls": "",
+      "fs": 12.5,
+      "cr": 2.93,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(16,18,20)",
+      "text": "© 2025 破晓 Spark Harness · 界面字体来自小米 MiSan"
+    },
+    {
+      "cls": "",
+      "fs": 12.5,
+      "cr": 2.93,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(16,18,20)",
+      "text": "版本 1.0.0 · 未做代码签名"
+    },
+    {
+      "cls": "",
+      "fs": 12.5,
+      "cr": 2.93,
+      "need": 4.5,
+      "color": "rgb(98, 94, 93)",
+      "bg": "rgb(16,18,20)",
+      "text": "版本 1.0.0"
+    }
+  ],
+  "tapSmall": [
+    {
+      "w": 185,
+      "h": 34,
+      "cls": "brand",
+      "label": "破晓 Spark Harness 首页"
+    },
+    {
+      "w": 96,
+      "h": 40,
+      "cls": "nav__link",
+      "label": "← 返回博客"
+    },
+    {
+      "w": 36,
+      "h": 36,
+      "cls": "icon-btn",
+      "label": "切换界面动效"
+    },
+    {
+      "w": 36,
+      "h": 36,
+      "cls": "icon-btn",
+      "label": "切换配色方案"
+    },
+    {
+      "w": 24,
+      "h": 24,
+      "cls": "mock__ctrl",
+      "label": "暂停或继续界面动画"
+    },
+    {
+      "w": 38,
+      "h": 38,
+      "cls": "rail-btn",
+      "label": "上一组截图"
+    },
+    {
+      "w": 38,
+      "h": 38,
+      "cls": "rail-btn",
+      "label": "下一组截图"
+    },
+    {
+      "w": 55,
+      "h": 18,
+      "cls": "",
+      "label": "七大视图"
+    },
+    {
+      "w": 55,
+      "h": 18,
+      "cls": "",
+      "label": "混元协作"
+    },
+    {
+      "w": 55,
+      "h": 18,
+      "cls": "",
+      "label": "论衡评测"
+    },
+    {
+      "w": 55,
+      "h": 18,
+      "cls": "",
+      "label": "视觉训练"
+    },
+    {
+      "w": 55,
+      "h": 18,
+      "cls": "",
+      "label": "插件体系"
+    },
+    {
+      "w": 68,
+      "h": 18,
+      "cls": "",
+      "label": "数据与备份"
+    },
+    {
+      "w": 68,
+      "h": 18,
+      "cls": "",
+      "label": "权限与审批"
+    },
+    {
+      "w": 41,
+      "h": 18,
+      "cls": "",
+      "label": "快捷键"
+    },
+    {
+      "w": 38,
+      "h": 38,
+      "cls": "totop",
+      "label": "返回顶部"
+    }
+  ],
+  "clipped": [],
+  "tables": [
+    {
+      "tableW": 1142,
+      "parentW": 1144,
+      "scrollW": 1142,
+      "parentOverflowX": "auto",
+      "rows": 12,
+      "cols": 6
+    }
+  ],
+  "imgNoSize": [
+    {
+      "src": "",
+      "w": 0,
+      "h": 0
+    }
+  ],
+  "headingSkips": [
+    {
+      "from": 2,
+      "to": 4,
+      "text": "验收模型"
+    },
+    {
+      "from": 2,
+      "to": 4,
+      "text": "功能"
+    }
+  ],
+  "tiny": [
+    {
+      "cls": "brand__en",
+      "fs": 9.5,
+      "text": "SPARK HARNESS"
+    },
+    {
+      "cls": "mock__title",
+      "fs": 11.5,
+      "text": "破晓 Spark Harness — 对话"
+    },
+    {
+      "cls": "tag",
+      "fs": 10.5,
+      "text": "独立的第 5 个槽位"
+    },
+    {
+      "cls": "en",
+      "fs": 10.5,
+      "text": "safeStorage"
+    },
+    {
+      "cls": "en",
+      "fs": 10.5,
+      "text": "Local files"
+    },
+    {
+      "cls": "en",
+      "fs": 10.5,
+      "text": "Permission modes"
+    },
+    {
+      "cls": "en",
+      "fs": 10.5,
+      "text": "Approval center"
+    },
+    {
+      "cls": "en",
+      "fs": 10.5,
+      "text": "Allow & deny lists"
+    },
+    {
+      "cls": "en",
+      "fs": 10.5,
+      "text": "Honest limits"
+    },
+    {
+      "cls": "en",
+      "fs": 10.5,
+      "text": "Design tokens"
+    },
+    {
+      "cls": "en",
+      "fs": 10.5,
+      "text": "Motion contract"
+    },
+    {
+      "cls": "en",
+      "fs": 10.5,
+      "text": "Setup · 约 81.8 MB"
+    },
+    {
+      "cls": "en",
+      "fs": 10.5,
+      "text": "Portable · 约 111.8 MB"
+    },
+    {
+      "cls": "brand__en",
+      "fs": 9.5,
+      "text": "SPARK HARNESS"
+    }
+  ],
+  "anchors": [],
+  "stickyNavH": 64,
+  "anchorScrollMargin": "0px",
+  "pageOverflowX": 0,
+  "reducedMotionQuery": false
+}

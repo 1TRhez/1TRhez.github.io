@@ -1,0 +1,197 @@
+{
+  "vw": 1440,
+  "docH": 15203,
+  "overflow": [
+    {
+      "tag": "div",
+      "cls": "hero__wash hero__wash--a",
+      "left": -140,
+      "right": 480,
+      "w": 620
+    },
+    {
+      "tag": "div",
+      "cls": "hero__wash hero__wash--b",
+      "left": 1100,
+      "right": 1620,
+      "w": 520
+    },
+    {
+      "tag": "figure",
+      "cls": "rail__item",
+      "left": 1224,
+      "right": 1744,
+      "w": 520
+    },
+    {
+      "tag": "div",
+      "cls": "rail__frame",
+      "left": 1247,
+      "right": 1721,
+      "w": 474
+    },
+    {
+      "tag": "img",
+      "cls": "is-ready",
+      "left": 1248,
+      "right": 1720,
+      "w": 472
+    },
+    {
+      "tag": "figcaption",
+      "cls": "",
+      "left": 1224,
+      "right": 1744,
+      "w": 520
+    },
+    {
+      "tag": "b",
+      "cls": "",
+      "left": 1226,
+      "right": 1742,
+      "w": 516
+    },
+    {
+      "tag": "figure",
+      "cls": "rail__item",
+      "left": 1762,
+      "right": 2282,
+      "w": 520
+    },
+    {
+      "tag": "div",
+      "cls": "rail__frame is-loading",
+      "left": 1786,
+      "right": 2258,
+      "w": 472
+    },
+    {
+      "tag": "img",
+      "cls": "",
+      "left": 1787,
+      "right": 2257,
+      "w": 470
+    },
+    {
+      "tag": "figcaption",
+      "cls": "",
+      "left": 1762,
+      "right": 2282,
+      "w": 520
+    },
+    {
+      "tag": "b",
+      "cls": "",
+      "left": 1764,
+      "right": 2280,
+      "w": 516
+    },
+    {
+      "tag": "figure",
+      "cls": "rail__item",
+      "left": 2300,
+      "right": 2820,
+      "w": 520
+    },
+    {
+      "tag": "div",
+      "cls": "rail__frame is-loading",
+      "left": 2324,
+      "right": 2796,
+      "w": 472
+    },
+    {
+      "tag": "img",
+      "cls": "",
+      "left": 2325,
+      "right": 2795,
+      "w": 470
+    },
+    {
+      "tag": "figcaption",
+      "cls": "",
+      "left": 2300,
+      "right": 2820,
+      "w": 520
+    },
+    {
+      "tag": "b",
+      "cls": "",
+      "left": 2302,
+      "right": 2818,
+      "w": 516
+    },
+    {
+      "tag": "figure",
+      "cls": "rail__item",
+      "left": 2838,
+      "right": 3358,
+      "w": 520
+    },
+    {
+      "tag": "div",
+      "cls": "rail__frame is-loading",
+      "left": 2862,
+      "right": 3334,
+      "w": 472
+    },
+    {
+      "tag": "img",
+      "cls": "",
+      "left": 2863,
+      "right": 3333,
+      "w": 470
+    },
+    {
+      "tag": "figcaption",
+      "cls": "",
+      "left": 2838,
+      "right": 3358,
+      "w": 520
+    },
+    {
+      "tag": "b",
+      "cls": "",
+      "left": 2840,
+      "right": 3356,
+      "w": 516
+    },
+    {
+      "tag": "figure",
+      "cls": "rail__item",
+      "left": 3376,
+      "right": 3896,
+      "w": 520
+    },
+    {
+      "tag": "div",
+      "cls": "rail__frame is-loading",
+      "left": 3400,
+      "right": 3872,
+      "w": 472
+    },
+    {
+      "tag": "img",
+      "cls": "",
+      "left": 3401,
+      "right": 3871,
+      "w": 470
+    }
+  ],
+  "overflowCount": 32,
+  "smallText": [
+    {
+      "cls": "hero__latin",
+      "fs": 12,
+      "t": "Local-first multi-model AI wor"
+    },
+    {
+      "cls": "lightbox__hint",
+      "fs": 12.5,
+      "t": "适应窗口 ↔ 原尺寸（Z 键）· ← → 翻页 · Esc "
+    }
+  ],
+  "bodyMeasureChars": 46,
+  "bodyFont": "MiSans, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"PingFang SC\", \"Microsoft",
+  "h1": "56px"
+}
