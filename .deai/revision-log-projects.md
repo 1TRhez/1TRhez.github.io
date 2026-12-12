@@ -72,3 +72,23 @@
 2. 「已降级」徽标 3.91:1 是否要按语义色单独提亮。
 3. 首列 sticky 在 390–820 区间是否与行 hover 背景打架，需要真机扫一眼。
 4. 文案第 5、13 条改后是否仍准确描述产品行为（成员名额、审批粒度），需作者确认。
+
+
+## 六、补记：大标题「来用」掉行（用户报障）
+
+现象：首屏标题第二行「当成一支团队来用」的「来用」单独落到下一行，第三行只剩两个字。
+
+根因在装饰笔画，不在字号。.hero__title .ink::after（给「团队」画底部主色横线）写成了
+display:inline-block; width:100%：百分比宽度按包含块 .line 解析，伪元素直接占到整行宽度，
+但它仍是 in-flow 的，于是把后面的「来用」挤到下一行。实测（改前，1440）：第二行 scrollWidth 994 / clientWidth 551，
+即内容宽度约为容器的 1.8 倍。
+
+改法（site/css/style.css 423–460 附近）：
+- .hero__title .ink { position: relative }，::after 改 position:absolute; left:0; right:0; bottom:0.02em，
+  不再参与排版，宽度自动等于「团队」两字宽；
+- 给 .hero__title .line 补 white-space: nowrap，标题分行完全由 HTML 里的两个 .line 决定。
+
+复验（.deai/check_hero.js，逐宽度量每行的实际行数与 scrollWidth）：
+1440 / 1180 / 960 / 820 / 640 / 390 六个宽度下，两行均 
+ows=1、scrollWidth = clientWidth、
+documentElement 横向溢出 0。线上 https://1TRhez.github.io/projects/sparkharness/ 同结果。
