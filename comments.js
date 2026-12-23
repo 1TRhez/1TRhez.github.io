@@ -148,9 +148,13 @@
   function render(item, nested = false) {
     const note = element('div', '', 'reader-note')
     if (item.id) note.dataset.note = item.id
-    const icon = element('span', Array.from(item.name)[0], 'reader-icon')
+    const icon = item.owner ? element('img', '', 'reader-icon') : element('span', Array.from(item.name)[0], 'reader-icon')
     icon.setAttribute('aria-hidden', 'true')
-    icon.style.backgroundColor = `hsl(${item.name.codePointAt(0) * 137 % 360} 34% 40%)`
+    if (item.owner) {
+      icon.src = '/moon.ico'
+      icon.alt = ''
+      icon.style.margin = '0'
+    } else icon.style.backgroundColor = `hsl(${item.name.codePointAt(0) * 137 % 360} 34% 40%)`
     const copy = element('div', '', 'reader-copy')
     copy.append(element('bdi', item.name, 'reader-name'))
     if (item.owner) copy.append(element('span', '站长', 'owner-tag'))

@@ -13,7 +13,7 @@ test('Hexo publishes a new Shanghai-dated post, isolates private files and toggl
   // Do not touch the actual blog, caches or dist even if a build fails.
   const dir = mkdtempSync(join(tmpdir(), 'blog-build-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
-  for (const file of ['build-site.mjs', 'comments.js', 'blog']) {
+  for (const file of ['build-site.mjs', 'comments.js', 'cjk-strong.cjs', 'blog']) {
     cpSync(join(root, file), join(dir, file), {
       recursive: true,
       filter: path => !['node_modules', 'db.json', 'public', '.deploy_git'].includes(basename(path))
@@ -28,13 +28,13 @@ test('Hexo publishes a new Shanghai-dated post, isolates private files and toggl
   const source = join(dir, 'blog/source/_posts/build-example.md')
   writeFileSync(source, renderPost({}, {
     title: '测试文章', tags: ['测试标签'], categories: ['测试分类'],
-    description: '测试摘要', body: '## 标题\n\n**新稿正文**'
+    description: '测试摘要', body: '## 标题\n\n**新稿正文**\n\n我在**“墨笺studio”**写的'
   }, '2100-01-01 00:10:00'))
   writeFileSync(join(dir, '.dev.vars'), 'PRIVATE=1')
   build('https://comments.example.com/')
   const path = '/2100/01/01/build-example/'
   const post = html(`${path}index.html`)
-  assert.equal(post('#article-container strong').text(), '新稿正文')
+  assert.deepEqual(post('#article-container strong').toArray().map(el => post(el).text()), ['新稿正文', '“墨笺studio”'])
   assert.equal(post('#post-meta time').first().attr('datetime'), '2099-12-31T16:10:00.000Z')
   for (const page of ['', 'archives/', 'archives/2100/01/', 'tags/测试标签/', 'categories/测试分类/']) {
     assert.ok(html(`${page}index.html`)(`main > :first-child a[href="${path}"]`).length, page)

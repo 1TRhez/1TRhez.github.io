@@ -1,3 +1,5 @@
+import { renderPreview } from '../vendor/preview.js'
+
 const $ = id => document.getElementById(id)
 const body = $('body')
 let outlineTimer
@@ -54,19 +56,16 @@ export function fit() {
 export function preview(show, post) {
   const rendered = $('rendered')
   if (show) {
-    if (!window.markdownit) throw new Error('预览组件未加载，请先保存并刷新页面')
-    const md = window.markdownit({ html: false, breaks: false })
     const title = document.createElement('h1')
     title.textContent = headline(post) || '未命名文章'
-    rendered.innerHTML = md.render(post.body)
-    rendered.prepend(title)
+    rendered.replaceChildren(title, renderPreview(post.body))
     for (const a of rendered.querySelectorAll('a')) {
       a.target = '_blank'
       a.rel = 'noopener noreferrer'
     }
     for (const img of rendered.querySelectorAll('img')) {
       const src = img.getAttribute('src')
-      if (src.startsWith('/Blogimg/')) img.src = 'https://1trhez.github.io' + src
+      if (src?.startsWith('/Blogimg/')) img.src = 'https://1trhez.github.io' + src
       img.loading = 'lazy'
     }
   } else rendered.replaceChildren()

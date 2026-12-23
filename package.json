@@ -8,15 +8,18 @@
   "scripts": {
     "build": "node build-site.mjs",
     "test": "node --test test/*.test.js",
-    "vendor": "node -e \"const fs=require('fs'); fs.mkdirSync('studio/public/vendor',{recursive:true});fs.copyFileSync('node_modules/markdown-it/dist/browser/markdown-it.umd.min.js','studio/public/vendor/markdown-it.min.js')\"",
+    "vendor": "node -e \"const fs=require('fs'); fs.mkdirSync('studio/public/vendor',{recursive:true});fs.copyFileSync('node_modules/markdown-it/dist/browser/markdown-it.umd.min.js','studio/public/vendor/markdown-it.min.js')\" && esbuild studio/preview.js --bundle --format=esm --minify --outfile=studio/public/vendor/preview.js",
     "dev": "npm run check:worker && wrangler pages dev",
     "deploy": "npm run check:worker && wrangler pages deploy --project-name trhez-studio --branch main --commit-dirty=true",
     "check:worker": "npm run vendor && esbuild studio/worker.js --bundle --format=esm --platform=browser --outfile=studio/public/_worker.js"
   },
   "devDependencies": {
     "cheerio": "^1.2.0",
+    "dompurify": "^3.5.2",
     "esbuild": "^0.28.2",
+    "jsdom": "^31.3.0",
     "markdown-it": "^15.2.1",
+    "marked": "15.0.12",
     "miniflare": "^5.20261217.1",
     "wrangler": "^4.177.0",
     "yaml": "^2.9.1"
