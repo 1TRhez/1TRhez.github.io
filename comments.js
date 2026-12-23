@@ -35,7 +35,7 @@
     <div class="notes"></div>
     <div class="load-status" role="status"></div>
     <button type="button" hidden>加载更多</button>`
-  post.append(root)
+  // Keep the form off the page until the API confirms verification is configured.
 
   const find = selector => root.querySelector(selector)
   const form = find('form')
@@ -113,7 +113,11 @@
     try {
       const { items, siteKey } = await call(url)
       if (id !== loadId) return
-      if (!before && widgetId === undefined) verification(siteKey)
+      if (!siteKey && !items.length && !before) return
+      if (!root.isConnected) post.append(root)
+      form.hidden = !siteKey
+      form.style.display = siteKey ? '' : 'none'
+      if (siteKey && !before && widgetId === undefined) verification(siteKey)
       if (!before) notes.replaceChildren()
       items.forEach(render)
       loadStatus.textContent = notes.childElementCount ? '' : '还没有留言，来写第一条吧。'

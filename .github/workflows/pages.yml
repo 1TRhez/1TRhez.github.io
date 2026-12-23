@@ -28,7 +28,7 @@ jobs:
       - run: npm ci --prefix blog --registry=https://registry.npmjs.org --replace-registry-host=always
       - run: npm run build
         env:
-          COMMENTS_API: ${{ vars.COMMENTS_API }}
+          COMMENTS_API: ${{ vars.COMMENTS_API || 'https://trhez-studio.pages.dev' }}
           TZ: Asia/Shanghai
       - uses: actions/upload-pages-artifact@v3
         with:

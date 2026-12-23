@@ -194,6 +194,7 @@ $('file').onchange = () => run(async () => {
   const file = $('file').files[0]
   if (!file) return
   $('file').value = ''
+  if (!confirm('图片会压缩后上传，持有链接的人可以查看。即使删除草稿，图片也会保留。确认上传？')) return
   const body = $('body')
   const start = body.selectionStart, end = body.selectionEnd
   toast('正在压缩并上传图片…')

@@ -4,20 +4,32 @@ import { bounded, fail, HttpError, json } from './http.js'
 import { drafts, posts, publish, status } from './posts.js'
 
 async function upload(request, env, origin) {
-  if (!env.IMAGES) fail(503, '尚未绑定 R2 图片桶，可使用外部图片链接')
   const bytes = new Uint8Array(await request.arrayBuffer())
+  if (!env.IMAGES && bytes.length > 524288) fail(413, '图片不能超过 512 KiB')
   const type = request.headers.get('Content-Type')
   const four = i => String.fromCharCode(...bytes.subarray(i, i + 4))
   const jpeg = type === 'image/jpeg' && bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255
   const webp = type === 'image/webp' && four(0) === 'RIFF' && four(8) === 'WEBP'
   if (!jpeg && !webp) fail(415, '仅接受 JPEG 或 WebP 图片')
   const key = `${crypto.randomUUID()}.${jpeg ? 'jpg' : 'webp'}`
-  await env.IMAGES.put(key, bytes, { httpMetadata: { contentType: type } })
+  if (env.IMAGES) {
+    await env.IMAGES.put(key, bytes, { httpMetadata: { contentType: type } })
+  } else {
+    // Reserve most of the D1 space for text. Check and insert atomically.
+    const result = await env.DB.prepare(`INSERT INTO images(id,size,data,created_ms)
+      SELECT ?1,?2,?3,?4 WHERE (SELECT coalesce(sum(size),0) FROM images) + ?2 <= 104857600`)
+      .bind(key, bytes.length, bytes.buffer, Date.now()).run()
+    if (!result.meta.changes) fail(507, '图片空间已满（100 MiB），请改用外链或启用 R2')
+  }
   return json({ url: `${origin}/media/${key}` })
 }
 async function media(env, key, method) {
-  if (!env.IMAGES || !/^[a-f0-9-]{36}\.(jpg|webp)$/.test(key)) fail(404, '图片不存在')
-  const object = method === 'HEAD' ? await env.IMAGES.head(key) : await env.IMAGES.get(key)
+  if (!/^[a-f0-9-]{36}\.(jpg|webp)$/.test(key)) fail(404, '图片不存在')
+  let object = env.IMAGES && (method === 'HEAD' ? await env.IMAGES.head(key) : await env.IMAGES.get(key))
+  if (!object) {
+    const row = await env.DB.prepare(method === 'HEAD' ? 'SELECT size FROM images WHERE id=?' : 'SELECT data FROM images WHERE id=?').bind(key).first()
+    if (row) object = { body: row.data && new Uint8Array(row.data), httpEtag: `"${key}"` }
+  }
   if (!object) fail(404, '图片不存在')
   return new Response(object.body || null, { headers: {
     'Content-Type': key.endsWith('.jpg') ? 'image/jpeg' : 'image/webp',

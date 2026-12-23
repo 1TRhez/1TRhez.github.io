@@ -8,7 +8,7 @@ GITHUB_REPO = "1TRhez/1TRhez.github.io"
 GITHUB_BRANCH = "main"
 GITHUB_OWNER_ID = "277035696"
 GITHUB_CLIENT_ID = "Ov23liepC9pJZLoFOUxt"
-TURNSTILE_SITE_KEY = ""
+# TURNSTILE_SITE_KEY and TURNSTILE_SECRET are production Pages bindings.
 
 [[d1_databases]]
 binding = "DB"

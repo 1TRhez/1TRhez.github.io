@@ -8,7 +8,7 @@ const generated = join(blog, 'public')
 const dist = join(root, 'dist')
 
 function commentsOrigin(value) {
-  if (!value?.trim()) return ''
+  if (!value?.trim() || value.trim() === 'off') return ''
   const url = new URL(value)
   if (url.protocol !== 'https:' || url.href !== `${url.origin}/`) {
     throw new Error('COMMENTS_API 必须为 HTTPS 源地址，例如 https://blog.example.com')

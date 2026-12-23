@@ -115,6 +115,7 @@ test('invalid input and Turnstile failures never publish', async t => {
   }
   assert.equal((await post({}, '')).code, 503)
   env.IP_SECRET = ''
+  assert.equal((await call(publicList)).siteKey, '')
   assert.equal((await post()).code, 503)
   assert.equal(db.prepare('SELECT count(*) n FROM comments').get().n, 0)
 })

@@ -141,19 +141,22 @@ export async function compress(file) {
   try {
     await img.decode()
     const canvas = document.createElement('canvas')
-    const scale = Math.min(1, 2048 / Math.max(img.naturalWidth, img.naturalHeight))
-    canvas.width = Math.max(1, Math.round(img.naturalWidth * scale))
-    canvas.height = Math.max(1, Math.round(img.naturalHeight * scale))
-    const ctx = canvas.getContext('2d')
-    ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
-    const encode = (type, quality) => new Promise(resolve => canvas.toBlob(resolve, type, quality))
-    const webp = await encode('image/webp', .84)
-    if (webp?.type === 'image/webp' && webp.size <= 5 * 1024 ** 2) return webp
-    ctx.globalCompositeOperation = 'destination-over'
-    ctx.fillStyle = '#fff'
-    ctx.fillRect(0, 0, canvas.width, canvas.height)
-    const jpeg = await encode('image/jpeg', .78)
-    if (jpeg?.type !== 'image/jpeg' || jpeg.size > 5 * 1024 ** 2) throw new Error('无法压缩到 5 MiB 内，请换一张图片')
-    return jpeg
+    for (const edge of [2048, 1600, 1280, 960, 640]) {
+      const scale = Math.min(1, edge / Math.max(img.naturalWidth, img.naturalHeight))
+      canvas.width = Math.max(1, Math.round(img.naturalWidth * scale))
+      canvas.height = Math.max(1, Math.round(img.naturalHeight * scale))
+      const ctx = canvas.getContext('2d')
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+      const encode = (type, quality) => new Promise(resolve => canvas.toBlob(resolve, type, quality))
+      const webp = await encode('image/webp', .84)
+      if (webp?.type === 'image/webp' && webp.size <= 524288) return webp
+      if (webp?.type === 'image/webp' && edge > 640) continue
+      ctx.globalCompositeOperation = 'destination-over'
+      ctx.fillStyle = '#fff'
+      ctx.fillRect(0, 0, canvas.width, canvas.height)
+      const jpeg = await encode('image/jpeg', .78)
+      if (jpeg?.type === 'image/jpeg' && jpeg.size <= 524288) return jpeg
+    }
+    throw new Error('无法压缩到 512 KiB 内，请换一张图片')
   } finally { URL.revokeObjectURL(img.src) }
 }

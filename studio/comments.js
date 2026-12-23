@@ -129,7 +129,8 @@ async function list(env, params, admin) {
   const items = results.map(({ created_ms, ...item }) => ({
     ...item, createdAt: new Date(created_ms).toISOString()
   }))
-  return Response.json(admin ? { items } : { items, siteKey: env.TURNSTILE_SITE_KEY || '' })
+  const ready = env.TURNSTILE_SECRET && env.IP_SECRET?.length >= 32 && env.BLOG_ORIGIN
+  return Response.json(admin ? { items } : { items, siteKey: ready && env.TURNSTILE_SITE_KEY || '' })
 }
 
 // The outer router authenticates every /api/admin/* request before dispatch.

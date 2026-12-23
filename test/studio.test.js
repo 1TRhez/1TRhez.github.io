@@ -19,13 +19,13 @@ test('existing Markdown preserves front matter, formulas and Chinese paths', () 
   }
 })
 
-test('workerd: OAuth + D1 + R2 + GitHub publication + anonymous comments', async t => {
+for (const storage of ['D1', 'R2']) test(`workerd: OAuth + ${storage} photos + GitHub publication + anonymous comments`, async t => {
   const bundle = await build({ entryPoints: ['studio/worker.js'], write: false, bundle: true, format: 'esm', platform: 'browser' })
   let content, userId = 42, sha = 'a'.repeat(40)
   const commit = 'b'.repeat(40)
   const mf = new Miniflare(convertV4MiniflareOptions({
     modules: true, script: bundle.outputFiles[0].text, compatibilityDate: '2026-06-01',
-    d1Databases: ['DB'], r2Buckets: ['IMAGES'],
+    d1Databases: ['DB'], r2Buckets: storage === 'R2' ? ['IMAGES'] : [],
     bindings: { BLOG_ORIGIN: blog, GITHUB_CLIENT_ID: 'example', GITHUB_CLIENT_SECRET: 'test', GITHUB_OWNER_ID: '42', GITHUB_REPO: 'owner/repo', GITHUB_TOKEN: 'test', GITHUB_BRANCH: 'main', IP_SECRET: 'x'.repeat(32), TURNSTILE_SECRET: 'test', TURNSTILE_SITE_KEY: 'public' },
     async outboundService(request) {
       const url = new URL(request.url)
@@ -95,7 +95,18 @@ test('workerd: OAuth + D1 + R2 + GitHub publication + anonymous comments', async
   assert.equal((await cleanup('not JSON')).status, 415)
   assert.equal((await cleanup(new Uint8Array(0))).status, 200)
   const image = await (await admin('images', 'POST', new Uint8Array([255,216,255,0]))).json()
-  assert.equal((await call(new URL(image.url).pathname)).headers.get('content-type'), 'image/jpeg')
+  const media = new URL(image.url).pathname
+  const photo = await call(media)
+  assert.equal(photo.headers.get('content-type'), 'image/jpeg')
+  assert.deepEqual([...new Uint8Array(await photo.arrayBuffer())], [255,216,255,0])
+  assert.equal((await call(media, 'HEAD')).status, 200)
+  if (storage === 'D1') {
+    const big = new Uint8Array(524289)
+    big.set([255,216,255])
+    assert.equal((await admin('images', 'POST', big)).status, 413)
+    const max = await (await admin('images', 'POST', big.slice(0,-1))).json()
+    assert.equal((await (await call(new URL(max.url).pathname)).arrayBuffer()).byteLength, 524288)
+  }
   const endpoint = '/api/comments?path=/post/'
   assert.equal((await call(endpoint)).status, 403)
   const preflight = await call(endpoint, 'OPTIONS', undefined, blog)
