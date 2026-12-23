@@ -1,9 +1,11 @@
 ---
-title: -(持续更新)更新日志-
-date: 2026-04-18 2:08:14
+title: "-(持续更新)更新日志-"
+date: "2026-04-18 2:08:14"
 tags:
-    - 科技
-    - 网站
+  - "科技"
+  - "网站"
+categories: []
+description: ""
 ---
 
 # — — 更 新 日 志 🛠️ — —
@@ -15,6 +17,18 @@ tags:
 ### 更新记录 (Changelog)
 
 <div style="border-left: 2px solid #49b1f5; padding-left: 20px; margin-left: 10px;">
+
+
+<div style="margin-bottom: 20px; position: relative;">
+<strong style="color: #49b1f5;">v2.0.0 | 2026-12-23 晚</strong>
+<p>
+• <b>特大更新！</b>：我觉得这次的更新值得我单开一个大版本号！几乎把网址后端逻辑完全重构，并且加入了很多强大的内容与功能！<br>
+• <b>管理员后端上线</b>：基于Cloudflare works与GitHub action（没错，又回来了）成功实现了用动态构建静态网站！现在可以在我的任何设备里访问浏览器页面事实更新我的博客了！不用再像以前那样在电脑上手动hexo d推送了。<br>
+• <b>网站留言系统上线</b>：借助GPT6.3Astra神力，硬搓了一套后端流程完备的留言系统，以后你们可以给我留言啦~好久之前就想做了，奈何当初没这个实力。<br>
+• <b>工作流完备</b>：大Agent时代到来，从对着输入框里的Gemini一点一点操作复制报错，到现在可以本地拉取文件和网页编辑内容，不得不说这个博客AI出了很大一部分力。目前我已经把整个网站维护与创作流程整理了一个具体的技术文档，喂给任意一个模型就可以直接修改网站成为我想要的样子~<br>
+
+</p>
+</div>
 
 <div style="margin-bottom: 20px; position: relative;">
 <strong style="color: #49b1f5;">v1.1.0 | 2026-10-01 晚</strong>
