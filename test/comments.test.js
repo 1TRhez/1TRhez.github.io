@@ -14,6 +14,7 @@ function fixture(t) {
   db.exec(migration)
   db.exec(readFileSync(new URL('../studio/migrations/0004_owner.sql', import.meta.url), 'utf8'))
   db.exec(readFileSync(new URL('../studio/migrations/0005_replies.sql', import.meta.url), 'utf8'))
+  db.exec(readFileSync(new URL('../studio/migrations/0006_recall.sql', import.meta.url), 'utf8'))
   t.after(() => db.close())
   const env = {
     BLOG_ORIGIN: 'https://blog.example', IP_SECRET: 'a'.repeat(32),
@@ -83,6 +84,32 @@ test('reserved nicknames queue; ordinary replies reference only approved same-pa
   assert.equal((await call(publicList)).items[0].parentName, 'Tree')
   await call(admin + '/1', 'PATCH', { status: 'spam' })
   assert.equal((await call(publicList)).items[0].excerpt, null)
+})
+
+test('recall: latest browser receipt, strict two minutes, preserved replies and cooldown', async t => {
+  const { db, post, call } = fixture(t)
+  const recallKey = 'a'.repeat(64)
+  const recall = (id, key = recallKey) => call('/api/comments', 'POST', { action: 'recall', path, id, recallKey: key })
+  const first = await post({ recallKey })
+  assert.ok(first.expiresAt > Date.now())
+  assert.equal((await recall(first.id, 'b'.repeat(64))).code, 409)
+  db.exec('UPDATE comments SET created_ms=created_ms-31000')
+  const latest = await post({ recallKey })
+  assert.equal((await recall(first.id)).code, 409)
+  await post({ parentId: latest.id }, '192.0.2.5')
+  assert.equal((await recall(latest.id)).code, 200)
+  assert.equal((await recall(latest.id)).code, 409)
+  assert.equal((await recall(first.id)).code, 409)
+  assert.equal((await post({ recallKey })).code, 429)
+  const { items } = await call(publicList)
+  assert.equal(items.length, 2)
+  assert.equal(items[0].parentName, null)
+  assert.equal((await call(admin + '?status=spam')).items.length, 0)
+  const pending = await post({ name: 'TR', recallKey }, '192.0.2.6')
+  assert.equal((await recall(pending.id)).code, 200)
+  const expired = await post({ recallKey }, '192.0.2.7')
+  db.exec('UPDATE comments SET created_ms=created_ms-120000')
+  assert.equal((await recall(expired.id)).code, 409)
 })
 
 test('moderate, reply, approve, spam and delete', async t => {

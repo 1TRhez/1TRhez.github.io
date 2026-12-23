@@ -98,19 +98,33 @@ async function submit(request, env, data) {
   const region = request.cf?.region || request.cf?.country
   const location = region ? `${ip.mask} · ${region}` : ip.mask
   const hash = await fingerprint(env.IP_SECRET, ip.key)
+  const recall = validKey(data.recallKey) ? await fingerprint(env.IP_SECRET, 'recall:' + path + ':' + data.recallKey) : null
   const now = Date.now()
   // One write statement so simultaneous requests cannot both pass the check.
   const row = await env.DB.prepare(`
-    INSERT INTO comments (path, name, body, created_ms, location, ip_hash, status, parent_id)
-    SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8
+    INSERT INTO comments (path, name, body, created_ms, location, ip_hash, status, parent_id, recall_hash)
+    SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9
     WHERE NOT EXISTS (SELECT 1 FROM comments WHERE ip_hash = ?6 AND created_ms > ?4 - 30000)
       AND (?8 IS NULL OR EXISTS (SELECT 1 FROM comments WHERE id=?8 AND path=?1 AND status='approved'))
       AND (SELECT count(*) FROM comments WHERE ip_hash = ?6 AND created_ms > ?4 - 3600000) < 10
     RETURNING id
-  `).bind(path, name, body, now, location, hash, status, parent).first()
+  `).bind(path, name, body, now, location, hash, status, parent, recall).first()
   if (!row && parent && !await env.DB.prepare("SELECT id FROM comments WHERE id=? AND path=? AND status='approved'").bind(parent, path).first()) return error('原留言已不可见，请取消回复后重试', 409)
   if (!row) return error('留言过于频繁，每 30 秒限一条，每小时最多 10 条', 429)
-  return Response.json({ status }, { status: 201 })
+  return Response.json(recall ? { status, id: row.id, expiresAt: now + 120000 } : { status }, { status: 201 })
+}
+
+const validKey = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value)
+async function recallComment(env, data) {
+  const path = pagePath(data.path)
+  if (!path || !validKey(data.recallKey) || !Number.isSafeInteger(data.id) || data.id <= 0 || !(env.IP_SECRET?.length >= 32)) return error('撤回凭证无效', 400)
+  const hash = await fingerprint(env.IP_SECRET, 'recall:' + path + ':' + data.recallKey)
+  // Keep only a hidden rate-limit record so withdrawing cannot reset the cooldown.
+  const row = await env.DB.prepare(`UPDATE comments SET recalled=1, status='spam', name='', body='', location='', reply='', parent_id=NULL
+    WHERE id=?1 AND path=?2 AND recall_hash=?3 AND created_ms>?4 AND is_owner=0 AND recalled=0
+      AND status IN ('approved','pending') AND id=(SELECT max(id) FROM comments WHERE recall_hash=?3 AND path=?2)
+    RETURNING id`).bind(data.id, path, hash, Date.now() - 120000).first()
+  return row ? Response.json({ ok: true }) : error('只能撤回两分钟内自己最新的留言', 409)
 }
 
 function positiveId(value) {
@@ -130,7 +144,7 @@ async function list(env, params, admin) {
     SELECT c.id, c.path, c.name, c.body, c.created_ms, c.location, c.reply, c.is_owner,
       c.parent_id, p.name AS parent_name, substr(p.body,1,60) AS excerpt
     FROM comments c LEFT JOIN comments p ON p.id=c.parent_id AND p.path=c.path AND p.status='approved'
-    WHERE c.status = ? AND c.id < ? ${admin ? '' : 'AND c.path = ?'} ORDER BY c.id DESC LIMIT 30
+    WHERE c.recalled=0 AND c.status = ? AND c.id < ? ${admin ? '' : 'AND c.path = ?'} ORDER BY c.id DESC LIMIT 30
   `).bind(...args).all()
   const items = results.map(({ created_ms, is_owner, parent_id, parent_name, excerpt, ...item }) => ({
     ...(parent_id ? { parentId: parent_id, parentName: parent_name, excerpt } : {}),
@@ -167,6 +181,7 @@ export async function comments(request, env) {
         VALUES (?, '1TRhez', ?, ?, '', '', 'approved', 1) RETURNING id`).bind(path, body, Date.now()).first()
       return Response.json(row, { status: 201 })
     }
+    if (!item && data.action === 'recall') return await recallComment(env, data)
     if (!item) return await submit(request, env, data)
     const fields = Object.keys(data)
     const field = fields[0]
@@ -175,7 +190,7 @@ export async function comments(request, env) {
     if (field === 'reply' && (typeof data.reply !== 'string' || clean(data.reply).length > 2000)) {
       return error('回复不能超过 2000 个字符')
     }
-    const row = await env.DB.prepare(`UPDATE comments SET ${field} = ? WHERE id = ? RETURNING id`)
+    const row = await env.DB.prepare(`UPDATE comments SET ${field} = ? WHERE id = ? AND recalled=0 RETURNING id`)
       .bind(clean(data[field]), +item[1]).first()
     return row ? Response.json(row) : error('留言不存在', 404)
   } catch {

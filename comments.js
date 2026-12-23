@@ -94,8 +94,60 @@
   }
 
   const records = new Map(), folded = new Set()
+  const receiptKey = 'mojian:recall:' + decodeURI(path).normalize('NFC').replace(/index\.html$/, '').replace(/\/?$/, '/')
+  let receipt, expiryTimer, withdrawing = false
+  function readReceipt() {
+    try { receipt = JSON.parse(localStorage.getItem(receiptKey)) } catch {}
+    if (!(receipt?.expiresAt > Date.now())) receipt = null
+  }
+  function remember(value) {
+    receipt = value
+    try {
+      if (value) localStorage.setItem(receiptKey, JSON.stringify(value))
+      else localStorage.removeItem(receiptKey)
+    } catch {}
+  }
+  function refreshRecall() {
+    clearTimeout(expiryTimer)
+    root.querySelectorAll('.recall-action').forEach(node => node.remove())
+    readReceipt()
+    if (!receipt) return
+    const current = receipt
+    const target = notes.querySelector(`[data-note="${Number(current.id)}"] .reader-meta`)
+    const action = element('button', target ? '撤回' : '撤回最新留言', 'reply-action recall-action')
+    action.type = 'button'
+    action.title = '发送后两分钟内可撤回'
+    action.onclick = async () => {
+      if (withdrawing || sending || !confirm('确认撤回这条留言？')) return
+      withdrawing = action.disabled = true
+      try {
+        await call(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'recall', path, id: current.id, recallKey: current.key }) })
+        readReceipt()
+        if (receipt?.id === current.id) remember(null)
+        if (parentId === current.id) replyTo(null)
+        status.textContent = '留言已撤回。'
+        records.delete(current.id)
+        for (const item of records.values()) if (item.parentId === current.id) item.parentName = null
+        renderThreads()
+        before = undefined
+        await load()
+      } catch (error) { status.textContent = error.message }
+      finally { withdrawing = action.disabled = false; refreshRecall() }
+    }
+    if (target?.querySelector('button')) target.querySelector('button').after(action)
+    else status.append(' ', action)
+    expiryTimer = setTimeout(() => {
+      readReceipt()
+      if (!receipt) remember(null)
+      refreshRecall()
+    }, Math.max(1, current.expiresAt - Date.now()))
+  }
+  window.addEventListener('storage', event => { if (event.key === receiptKey) refreshRecall() })
+  window.addEventListener('pageshow', refreshRecall)
   function render(item, nested = false) {
     const note = element('div', '', 'reader-note')
+    if (item.id) note.dataset.note = item.id
     const icon = element('span', Array.from(item.name)[0], 'reader-icon')
     icon.setAttribute('aria-hidden', 'true')
     icon.style.backgroundColor = `hsl(${item.name.codePointAt(0) * 137 % 360} 34% 40%)`
@@ -174,6 +226,7 @@
       fragment.append(thread)
     }
     notes.replaceChildren(fragment)
+    refreshRecall()
   }
 
   function authorize(value) {
@@ -247,14 +300,17 @@
   more.onclick = load
   form.onsubmit = async event => {
     event.preventDefault()
-    if (!token || sending) return
+    if (!token || sending || withdrawing) return
     sending = submit.disabled = more.disabled = name.readOnly = body.readOnly = true
     status.textContent = '正在发送…'
     try {
+      readReceipt()
+      const recallKey = receipt?.key || Array.from(crypto.getRandomValues(new Uint8Array(32)), n => n.toString(16).padStart(2, '0')).join('')
       const result = await call(endpoint, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: name.value, body: body.value, path, token, parentId })
+        body: JSON.stringify({ name: name.value, body: body.value, path, token, parentId, recallKey })
       })
+      if (result.id) remember({ id: result.id, key: recallKey, expiresAt: result.expiresAt })
       body.value = ''
       parentId = null
       context.hidden = true
@@ -270,6 +326,7 @@
       status.textContent = error.name === 'Error' ? error.message : '无法确认发送结果，请稍后查看留言。'
     } finally {
       sending = more.disabled = name.readOnly = body.readOnly = false
+      refreshRecall()
       authorize('')
       if (!body.value && widgetId !== undefined) {
         window.turnstile.remove(widgetId)
