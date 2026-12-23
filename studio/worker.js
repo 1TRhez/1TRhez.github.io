@@ -1,0 +1,87 @@
+import { auth, logout, requireOwner } from './auth.js'
+import { comments } from './comments.js'
+import { bounded, fail, HttpError, json } from './http.js'
+import { drafts, posts, publish, status } from './posts.js'
+
+async function upload(request, env, origin) {
+  if (!env.IMAGES) fail(503, '尚未绑定 R2 图片桶，可使用外部图片链接')
+  const bytes = new Uint8Array(await request.arrayBuffer())
+  const type = request.headers.get('Content-Type')
+  const four = i => String.fromCharCode(...bytes.subarray(i, i + 4))
+  const jpeg = type === 'image/jpeg' && bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255
+  const webp = type === 'image/webp' && four(0) === 'RIFF' && four(8) === 'WEBP'
+  if (!jpeg && !webp) fail(415, '仅接受 JPEG 或 WebP 图片')
+  const key = `${crypto.randomUUID()}.${jpeg ? 'jpg' : 'webp'}`
+  await env.IMAGES.put(key, bytes, { httpMetadata: { contentType: type } })
+  return json({ url: `${origin}/media/${key}` })
+}
+async function media(env, key, method) {
+  if (!env.IMAGES || !/^[a-f0-9-]{36}\.(jpg|webp)$/.test(key)) fail(404, '图片不存在')
+  const object = method === 'HEAD' ? await env.IMAGES.head(key) : await env.IMAGES.get(key)
+  if (!object) fail(404, '图片不存在')
+  return new Response(object.body || null, { headers: {
+    'Content-Type': key.endsWith('.jpg') ? 'image/jpeg' : 'image/webp',
+    'Cache-Control': 'public, max-age=31536000, immutable', 'X-Content-Type-Options': 'nosniff',
+    'Content-Security-Policy': "default-src 'none'; sandbox", ETag: object.httpEtag
+  } })
+}
+async function route(request, env, url) {
+  const { pathname, origin } = url, { method } = request
+  const from = request.headers.get('Origin')
+  if (pathname === '/api/comments') {
+    if (!from || from !== env.BLOG_ORIGIN) fail(403, '来源不允许')
+    if (method === 'OPTIONS') return new Response(null, { status: 204 })
+    if (method === 'POST' && !isJson(request)) fail(415, '需要 JSON 请求')
+    return comments(await bounded(request, 32768), env)
+  }
+  if (method === 'GET' && pathname === '/auth/status') {
+    return json({ ready: Boolean(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET && /^\d+$/.test(env.GITHUB_OWNER_ID)) })
+  }
+  if (method === 'GET' && pathname.startsWith('/auth/')) return auth(request, env)
+  if (!pathname.startsWith('/api/admin/')) fail(404, '接口不存在')
+  if ((from || method !== 'GET') && from !== origin) fail(403, '请在后台同源操作')
+  const user = await requireOwner(request, env)
+  const [, section, param] = pathname.match(/^\/api\/admin\/([a-z]+)(?:\/([^/]+))?$/) || []
+  if (section === 'images' && method === 'POST' && !param) return upload(await bounded(request, 5 * 1024 ** 2), env, origin)
+  if (request.body && !isJson(request)) fail(415, '需要 JSON 请求')
+  const req = await bounded(request, section === 'comments' ? 32768 : 1024 ** 2)
+  if (section === 'me' && method === 'GET') return json({ login: user.login })
+  if (section === 'logout' && method === 'POST') return logout(env, user.key)
+  if (section === 'comments') return comments(req, env)
+  if (section === 'drafts') return drafts(req, env, param)
+  if (section === 'posts' && method === 'GET') {
+    let slug
+    try { slug = param && decodeURIComponent(param) } catch { fail(400, '路径无效') }
+    return posts(env, slug)
+  }
+  if (section === 'publish' && method === 'POST' && !param) return publish(req, env)
+  if (section === 'status' && method === 'GET') return status(env, param)
+  fail(404, '接口不存在')
+}
+const isJson = req => /^application\/json(?:;|$)/i.test(req.headers.get('Content-Type'))
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url)
+    let response
+    try {
+      if (url.pathname.startsWith('/media/') && ['HEAD', 'GET'].includes(request.method)) {
+        return await media(env, url.pathname.slice(7), request.method)
+      }
+      if (url.pathname === '/') return Response.redirect(url.origin + '/admin/', 302)
+      response = await route(request, env, url)
+    } catch (error) {
+      const known = error instanceof HttpError
+      response = Response.json({ error: known ? error.message : '服务暂不可用，请检查配置或稍后再试' }, { status: known ? error.status : 500 })
+    }
+    response.headers.set('Cache-Control', 'no-store')
+    response.headers.set('X-Content-Type-Options', 'nosniff')
+    if (url.pathname === '/api/comments' && request.headers.get('Origin') === env.BLOG_ORIGIN) {
+      response.headers.set('Vary', 'Origin')
+      response.headers.set('Access-Control-Allow-Origin', env.BLOG_ORIGIN)
+      response.headers.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
+      response.headers.set('Access-Control-Allow-Headers', 'Content-Type')
+    }
+    return response
+  }
+}

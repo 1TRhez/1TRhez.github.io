@@ -1,0 +1,65 @@
+# 个人项目与作品
+#
+# 每新增一个项目，只需在 projects: 下加一条：
+#
+#   - slug: 网址路径（必填，用英文/数字/连字符，会生成 /projects/<slug>/）
+#     title: 项目名（必填）
+#     subtitle: 一句话副标题（可选）
+#     date: 2026-10-04（可选，用于排序，缺省按列表顺序）
+#     cover: 卡片小图，站内路径或完整网址（可选）
+#     mark: 无小图时显示的文字标（可选，缺省取 title 首字母）
+#     desc: 卡片上的简介（可选，支持 HTML）
+#     tags: [标签, 标签]（可选）
+#     links: 下载/跳转按钮（可选）
+#       - name: 按钮文字
+#         url: 链接
+#         primary: true（可选，实心主按钮）
+#
+# 详情页正文不写在这里，写在 source/projects/<slug>/index.md 里，
+# 那个文件的 front-matter 要带 layout: project 和 type: project。
+# ⚠️ 必须是「目录 + index.md」这个形式，不能写成 source/projects/<slug>.md，
+#    否则生成出来是 /projects/<slug>.html 而不是 /projects/<slug>/（见下方说明）。
+
+projects:
+  - slug: focusbuzz
+    title: Focus Buzz 专注震动
+    subtitle: 一个不用看屏幕的番茄钟
+    date: 2026-11-01
+    cover: /Blogimg/focusbuzz-cover.jpg
+    desc: 小米手环 9 上的随机震动番茄钟。设一段专注时间，它会在随机的时刻轻轻震你一下，把你从走神里拉回来 —— 不出声、不用看屏幕、也不打扰旁边的人。纯 JS / UX，31 KB。
+    tags: [小米手环, 快应用, 效率工具]
+    links:
+      - name: 下载 rpk（31 KB）
+        url: https://github.com/1TRhez/focus-buzz/raw/main/release/com.band.focusbuzz.debug.1.2.5.rpk
+        primary: true
+      - name: 源码仓库
+        url: https://github.com/1TRhez/focus-buzz
+      - name: 详细介绍
+        url: /2026/11/01/focus-buzz/
+
+  # 破晓的「详情页」就是它自己的介绍页：
+  #   site/index.html（原样发布，见 scripts/sparkharness-site.js）
+  # 生成后网址是 /projects/sparkharness/。所以这条不放「详细介绍」链接 —— 卡片点进去就是它。
+  - slug: sparkharness
+    title: 破晓 Spark Harness
+    subtitle: 把多家大模型当成一支团队来用的桌面工作台
+    date: 2026-10-05
+    cover: /Blogimg/sparkharness-cover.jpg
+    desc: Windows x64 桌面 AI 工作台。一家界面接入多家模型；「混元」让 4 个成员模型 + 1 个独立验收模型协同出终稿；「论衡」用你自己的任务做多模型对抗评测；还带视觉模型训练闭环。本地优先，数据与密钥都在你自己的电脑上。
+    tags: [Windows, AI 工具, 桌面应用]
+
+  - slug: lumistdo
+    title: LumistDo 览明贴
+    subtitle: 一个贴着桌面的任务便签
+    date: 2026-10-04
+    cover: /Blogimg/lumistdo-cover.jpg
+    desc: Windows 桌面任务清单。半透明圆角卡片，可置底、一键缩略，常驻内存几十 MB，不联网、不带数据库。
+    tags: [Windows, 桌面工具, 开源]
+    links:
+      - name: 下载 v1.3.2 安装包（31 MB）
+        url: https://github.com/1TRhez/LumistDo/releases/download/v1.3.2/LumistDo-Setup-v1.3.2.exe
+        primary: true
+      - name: 源码仓库
+        url: https://github.com/1TRhez/LumistDo
+      - name: 详细介绍
+        url: /2026/10/04/lumistdo/

@@ -1,0 +1,100 @@
+# ══════════════════════════════════════════════════════════
+#  Butterfly 主题个性化配置（升级主题不会丢）
+# ══════════════════════════════════════════════════════════
+#  文件名说明：Hexo 的「第二主题配置」约定是 _config.<主题名>.yml，
+#  本站主题名是 hexo-theme-butterfly-dev（Butterfly 开发版），
+#  所以文件名就是 _config.hexo-theme-butterfly-dev.yml。
+#  ⚠️ 不要改名成 _config.butterfly.yml —— Hexo 只认主题名，认不到就整个失效。
+#
+#  这个文件会「深度合并」到主题自带的
+#  themes/hexo-theme-butterfly-dev/_config.yml 之上，
+#  所以这里只需要写你想改的项，其他项自动沿用主题默认值。
+#
+#  优点：以后更新 Butterfly 主题时，可以直接覆盖整个主题文件夹，
+#       你的装修配置不会被冲掉。
+#
+#  注意：数组类型的项（比如 subtitle.sub）是「追加合并」而不是替换。
+# ══════════════════════════════════════════════════════════
+
+# --------------------------------------
+# 搜索（本地搜索，不需要任何账号 / 服务器）
+# --------------------------------------
+# 生成一个 search.xml 索引文件，浏览器在本地实时匹配。
+# 索引生成插件：hexo-generator-searchdb（已写进 package.json）
+search:
+  use: local_search
+  placeholder: '搜索文章…'
+  local_search:
+    # 打开搜索框时再加载索引，避免拖慢首屏
+    preload: false
+    # 每篇文章最多展示几段命中内容，-1 表示全部
+    top_n_per_article: 1
+    unescape: false
+    pagination:
+      enable: false
+      hitsPerPage: 8
+
+# --------------------------------------
+# 评论系统
+# --------------------------------------
+# 用哪套系统：Twikoo / Waline / Artalk / Valine …（详见下方说明）
+# 部署完拿到地址后，把地址填到对应小节里，这里就会自动生效。
+comments:
+  use:
+  text: true
+  # 懒加载：滚到评论区才加载，加快文章打开速度
+  # （开了之后文章顶部的评论数会失效）
+  lazyload: true
+  count: false
+  card_post_count: false
+
+# Twikoo：https://twikoo.js.org/
+# envId 填部署后得到的地址，例如 https://twikoo-xxx.vercel.app
+twikoo:
+  envId:
+  region:
+  visitor: false
+
+# Waline：https://waline.js.org/
+waline:
+  serverURL:
+  pageview: false
+
+# --------------------------------------
+# 顶栏导航菜单
+# --------------------------------------
+# ⚠️ 这里一旦写了 menu，就会【整体覆盖】主题默认的那 5 项，所以要全写出来。
+# 格式：显示名: 链接 || 图标（图标是 Font Awesome 6，可去 fontawesome.com 挑）
+# 加一个新按钮 = 在这里加一行 + 在 source/ 下建一个同名页面的 index.md
+menu:
+  Home: / || fas fa-home
+  Archives: /archives/ || fas fa-archive
+  Tags: /tags/ || fas fa-tags
+  Categories: /categories/ || fas fa-folder-open
+  Projects: /projects/ || fas fa-cube
+  About: /about/ || fas fa-user
+
+# --------------------------------------
+# 自定义样式注入
+# --------------------------------------
+# 项目页的网格卡片样式放在 source/css/projects.css，
+# 靠这里注入到 <head>，主题目录零改动。
+# 注意：主题默认的 sakura 樱花特效是 inject.bottom 里的数组，
+#       本文件不写 bottom，就不会覆盖掉它。
+inject:
+  head:
+    - <link rel="stylesheet" href="/css/projects.css">
+
+# --------------------------------------
+# 侧边栏公告卡片
+# --------------------------------------
+# 中考已结束，原来的「正在备战中考」那行删掉了。
+# 想改文案改这里的 content，想整块关掉就把 card_announcement 的 enable 设成 false。
+aside:
+  card_announcement:
+    enable: true
+    content: |
+      Ciallo～(∠・ω< )⌒★ <br>
+      不定时更新~ 常来看看~ <br><br>
+      请我喝杯咖啡？❤️<br>
+      <img src="/img/wx-money.png" style="width:70%; border-radius: 8px; margin-top: 10px;">

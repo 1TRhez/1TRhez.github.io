@@ -1,0 +1,24 @@
+{
+  "name": "trhez-blog",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "node build-site.mjs",
+    "test": "node --test test/*.test.js",
+    "vendor": "node -e \"const fs=require('fs'); fs.mkdirSync('studio/public/vendor',{recursive:true});fs.copyFileSync('node_modules/markdown-it/dist/browser/markdown-it.umd.min.js','studio/public/vendor/markdown-it.min.js')\"",
+    "dev": "npm run check:worker && wrangler pages dev",
+    "deploy": "npm run check:worker && wrangler pages deploy --project-name trhez-studio --branch main --commit-dirty=true",
+    "check:worker": "npm run vendor && esbuild studio/worker.js --bundle --format=esm --platform=browser --outfile=studio/public/_worker.js"
+  },
+  "devDependencies": {
+    "cheerio": "^1.2.0",
+    "esbuild": "^0.28.2",
+    "markdown-it": "^15.2.1",
+    "miniflare": "^5.20261217.1",
+    "wrangler": "^4.177.0",
+    "yaml": "^2.9.1"
+  }
+}

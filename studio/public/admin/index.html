@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#faf9f4">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>墨笺 · 博客工作室</title>
+  <link rel="manifest" href="/admin/app.webmanifest">
+  <link rel="apple-touch-icon" href="/admin/icon-192.png">
+  <link rel="icon" href="/admin/icon-192.png">
+  <link rel="stylesheet" href="/admin/studio.css">
+  <script defer src="/vendor/markdown-it.min.js"></script>
+  <script type="module" src="/admin/studio.js"></script>
+</head>
+<body>
+  <header class="row">
+    <img src="/admin/icon-192.png" width="36" height="36" alt="">
+    <strong class="brand">墨笺</strong><span class="kicker grow">STUDIO</span>
+    <span id="account"></span><button id="logout" hidden>退出</button>
+  </header>
+  <main id="gate" class="paper">
+    <h1>博客工作室</h1><p id="intro">正在确认登录状态…</p>
+    <a hidden id="login" href="/auth/login" class="primary">使用 GitHub 登录 ↗</a>
+    <button hidden id="reload">重新连接</button>
+  </main>
+  <main id="app" hidden>
+    <nav class="row" aria-label="工作室">
+      <button data-page="editor" aria-pressed="true">写作</button>
+      <button data-page="drafts">草稿</button>
+      <button data-page="posts">文章</button>
+      <button data-page="comments">留言</button>
+      <button id="new">＋ 新建</button>
+    </nav>
+    <aside id="build" hidden aria-live="polite"></aside>
+    <section id="editor">
+      <div class="row actions">
+        <button id="save" class="grow" title="立即保存">新草稿</button>
+        <button id="preview" aria-pressed="false">预览</button>
+        <button id="publish" class="primary">发布 ↗</button>
+      </div>
+      <aside id="conflict" hidden>
+        <p id="reason"></p>
+        <button id="fork">另存副本</button><button id="discard">放弃本地更改</button>
+      </aside>
+      <aside id="expired" hidden>登录已过期。<a href="/auth/login" target="_blank" rel="noopener">重新登录 ↗</a> 后回到此页，点上方保存。</aside>
+      <div class="paper">
+        <div class="row eyebrow">
+          <span id="kind" class="grow"></span>
+          <select id="outline" aria-label="跳转至标题" hidden></select>
+          <span id="count">0 字</span>
+        </div>
+        <div id="fields">
+          <input id="title" aria-label="文章标题" placeholder="标题，留空取正文首行" autocomplete="off" maxlength="150">
+          <details id="meta">
+            <summary>标签、分类与摘要</summary>
+            <label>标签<input id="tags" placeholder="用逗号分隔"></label>
+            <label>分类<input id="categories" placeholder="用逗号分隔"></label>
+            <label>摘要<textarea id="description" rows="2" maxlength="500" placeholder="可选"></textarea></label>
+          </details>
+          <textarea id="body" aria-label="Markdown 正文" placeholder="从这里开始写…" rows="8" maxlength="200000"></textarea>
+        </div>
+        <article hidden id="rendered"></article>
+      </div>
+      <div id="tools" role="toolbar" aria-label="Markdown 格式">
+        <button data-tool="heading" aria-label="二级标题">H₂</button>
+        <button data-tool="bold" aria-label="粗体"><b>B</b></button>
+        <button data-tool="quote" aria-label="引用">❝</button>
+        <button data-tool="list" aria-label="列表">☷</button>
+        <button data-tool="code" aria-label="代码">&lt;/&gt;</button>
+        <button data-tool="link" aria-label="链接"><svg viewBox="0 0 24 24"><path d="M10 7l2-2a5 5 0 0 1 7 7l-2 2m-3 3-2 2a5 5 0 0 1-7-7l2-2m1 6 8-8"/></svg></button>
+        <button id="image" aria-label="上传图片"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="9" r="1.4"/><path d="M4 18l5-5 3 3 4-5 5 6"/></svg></button>
+        <input hidden type="file" accept="image/*" id="file">
+      </div>
+    </section>
+    <section id="library" hidden>
+      <div class="row"><h1 class="grow" id="heading"></h1><button id="refresh">刷新</button></div>
+      <div id="filters" class="row" hidden>
+        <button data-status="approved">已公开</button><button data-status="pending">待审核</button><button data-status="spam">垃圾箱</button>
+      </div>
+      <div id="items"></div><button hidden id="more">加载更多 ↓</button>
+    </section>
+  </main>
+  <div role="status" hidden id="toast"></div>
+</body>
+</html>

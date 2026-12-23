@@ -1,0 +1,169 @@
+const error = (message, status = 400) => Response.json({ error: message }, { status })
+const statuses = new Set(['approved', 'pending', 'spam'])
+
+function pagePath(raw) {
+  if (typeof raw !== 'string' || !raw.startsWith('/') || raw.length > 2048) return null
+  let path
+  try {
+    path = decodeURIComponent(raw).normalize('NFC')
+  } catch {
+    return null
+  }
+  if (/[\\?#%\x00-\x1f\x7f]|\/\/|\/(?:\.|\.\.)(?:\/|$)/.test(path)) return null
+  return path.replace(/\/index\.html$/, '/').replace(/\/?$/, '/')
+}
+
+function clean(value) {
+  return typeof value === 'string' ? value.trim().replace(/\r\n?/g, '\n') : ''
+}
+
+function ipv4(address) {
+  const parts = address.split('.')
+  if (parts.length !== 4 || parts.some(p => !/^\d{1,3}$/.test(p) || +p > 255)) return null
+  return parts.map(Number)
+}
+
+// Canonicalize compressed IPv6 before masking, including IPv4-mapped addresses.
+function source(address) {
+  if (!address) return null
+  if (!address.includes(':')) {
+    const bytes = ipv4(address)
+    return bytes && { key: bytes.join('.'), mask: bytes.slice(0, 3).join('.') + '.*' }
+  }
+  if (address.includes('.')) {
+    const start = address.lastIndexOf(':') + 1
+    const bytes = ipv4(address.slice(start))
+    if (!bytes) return null
+    address = address.slice(0, start) + (bytes[0] * 256 + bytes[1]).toString(16) + ':' +
+      (bytes[2] * 256 + bytes[3]).toString(16)
+  }
+  const halves = address.split('::')
+  if (halves.length > 2) return null
+  const [left, right = []] = halves.map(half => half ? half.split(':') : [])
+  const zeros = 8 - left.length - right.length
+  if (halves.length === 2 ? zeros < 1 : zeros !== 0) return null
+  const groups = [...left, ...Array(zeros).fill('0'), ...right]
+  if (groups.some(g => !/^[\da-f]{1,4}$/i.test(g))) return null
+  const words = groups.map(g => parseInt(g, 16))
+  if (words.slice(0, 5).every(w => w === 0) && words[5] === 65535) {
+    return source([words[6] >> 8, words[6] & 255, words[7] >> 8, words[7] & 255].join('.'))
+  }
+  const parts = words.map(w => w.toString(16))
+  return { key: parts.join(':'), mask: parts.slice(0, 3).join(':') + ':*' }
+}
+
+async function fingerprint(secret, address) {
+  const encoder = new TextEncoder()
+  const key = await crypto.subtle.importKey('raw', encoder.encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
+  const bytes = await crypto.subtle.sign('HMAC', key, encoder.encode(address))
+  return btoa(String.fromCharCode(...new Uint8Array(bytes)))
+}
+
+async function verify(env, token) {
+  const response = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+    method: 'POST',
+    body: new URLSearchParams({ secret: env.TURNSTILE_SECRET, response: token }),
+    signal: AbortSignal.timeout(10000)
+  })
+  if (!response.ok) throw new Error('Turnstile unavailable')
+  const result = await response.json()
+  return result.success === true && result.action === 'comment' &&
+    result.hostname === new URL(env.BLOG_ORIGIN).hostname
+}
+
+async function submit(request, env, data) {
+  const path = pagePath(data.path)
+  const name = clean(data.name)
+  const body = clean(data.body)
+  if (!path) return error('无效的文章地址')
+  if (!name || name.length > 24 || /[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/.test(name)) {
+    return error('请输入 1–24 个字符的单行昵称')
+  }
+  if (!body || body.length > 2000) return error('请输入 1–2000 个字符的留言')
+  const text = `${name}\n${body}`.normalize('NFKC')
+  const links = text.match(/(?:https?:\/\/)?(?:[\da-z-]+\.)+[a-z]{2,}\b|https?:\/\/|www\./gi) || []
+  if (links.length > 2) return error('每条留言最多包含两个链接')
+  const suspicious = links.length || /<\/?[a-z!]|加微|代刷|博彩|返利|刷单|兼职赚钱/i.test(text) ||
+    /站主|博主|管理员|admin|1trhez/i.test(name.normalize('NFKC'))
+  const status = suspicious ? 'pending' : 'approved'
+  const ip = source(request.headers.get('CF-Connecting-IP'))
+  if (!ip || !env.TURNSTILE_SECRET || !env.TURNSTILE_SITE_KEY || !env.BLOG_ORIGIN ||
+      !(env.IP_SECRET?.length >= 32)) return error('留言服务暂不可用', 503)
+  if (typeof data.token !== 'string' || !data.token || data.token.length > 2048 ||
+      !await verify(env, data.token)) return error('验证未通过，请重新验证', 403)
+
+  const region = request.cf?.region || request.cf?.country
+  const location = region ? `${ip.mask} · ${region}` : ip.mask
+  const hash = await fingerprint(env.IP_SECRET, ip.key)
+  const now = Date.now()
+  // One write statement so simultaneous requests cannot both pass the check.
+  const row = await env.DB.prepare(`
+    INSERT INTO comments (path, name, body, created_ms, location, ip_hash, status)
+    SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7
+    WHERE NOT EXISTS (SELECT 1 FROM comments WHERE ip_hash = ?6 AND created_ms > ?4 - 30000)
+      AND (SELECT count(*) FROM comments WHERE ip_hash = ?6 AND created_ms > ?4 - 3600000) < 10
+    RETURNING id
+  `).bind(path, name, body, now, location, hash, status).first()
+  if (!row) return error('留言过于频繁，每 30 秒限一条，每小时最多 10 条', 429)
+  return Response.json({ status }, { status: 201 })
+}
+
+function positiveId(value) {
+  return /^[1-9]\d*$/.test(value) && Number.isSafeInteger(+value)
+}
+
+async function list(env, params, admin) {
+  const before = params.get('before')
+  const status = admin ? params.get('status') : 'approved'
+  const path = pagePath(params.get('path'))
+  if (!statuses.has(status) || (!admin && !path) || (before !== null && !positiveId(before))) {
+    return error('无效的查询条件')
+  }
+  const args = [status, before === null ? Number.MAX_SAFE_INTEGER : +before]
+  if (!admin) args.push(path)
+  const { results } = await env.DB.prepare(`
+    SELECT id, path, name, body, created_ms, location, reply FROM comments
+    WHERE status = ? AND id < ? ${admin ? '' : 'AND path = ?'} ORDER BY id DESC LIMIT 30
+  `).bind(...args).all()
+  const items = results.map(({ created_ms, ...item }) => ({
+    ...item, createdAt: new Date(created_ms).toISOString()
+  }))
+  return Response.json(admin ? { items } : { items, siteKey: env.TURNSTILE_SITE_KEY || '' })
+}
+
+// The outer router authenticates every /api/admin/* request before dispatch.
+export async function comments(request, env) {
+  const { pathname, searchParams } = new URL(request.url)
+  const admin = pathname === '/api/admin/comments'
+  const item = pathname.match(/^\/api\/admin\/comments\/(\d+)$/)
+  const { method } = request
+  try {
+    if (method === 'GET' && (admin || pathname === '/api/comments')) {
+      return await list(env, searchParams, admin)
+    }
+    if (item && !positiveId(item[1])) return error('无效的留言编号')
+    if (item && method === 'DELETE') {
+      const row = await env.DB.prepare('DELETE FROM comments WHERE id = ? RETURNING id').bind(+item[1]).first()
+      return row ? Response.json(row) : error('留言不存在', 404)
+    }
+    if (!(method === 'POST' && pathname === '/api/comments') && !(item && method === 'PATCH')) {
+      return error('不支持的留言操作', 405)
+    }
+    const data = await request.json().catch(() => null)
+    if (!data || typeof data !== 'object' || Array.isArray(data)) return error('无效的请求数据')
+    if (!item) return await submit(request, env, data)
+    const fields = Object.keys(data)
+    const field = fields[0]
+    if (fields.length !== 1 || !['status', 'reply'].includes(field)) return error('请选择一项操作')
+    if (field === 'status' && !statuses.has(data.status)) return error('无效的审核状态')
+    if (field === 'reply' && (typeof data.reply !== 'string' || clean(data.reply).length > 2000)) {
+      return error('回复不能超过 2000 个字符')
+    }
+    const row = await env.DB.prepare(`UPDATE comments SET ${field} = ? WHERE id = ? RETURNING id`)
+      .bind(clean(data[field]), +item[1]).first()
+    return row ? Response.json(row) : error('留言不存在', 404)
+  } catch {
+    return error('留言服务暂不可用，请稍后再试', 503)
+  }
+}

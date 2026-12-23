@@ -1,0 +1,63 @@
+import { execFileSync } from 'node:child_process'
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { dirname, join, relative } from 'node:path'
+
+const root = import.meta.dirname
+const blog = join(root, 'blog')
+const generated = join(blog, 'public')
+const dist = join(root, 'dist')
+
+function commentsOrigin(value) {
+  if (!value?.trim()) return ''
+  const url = new URL(value)
+  if (url.protocol !== 'https:' || url.href !== `${url.origin}/`) {
+    throw new Error('COMMENTS_API 必须为 HTTPS 源地址，例如 https://blog.example.com')
+  }
+  return url.origin
+}
+
+function hexo(script) {
+  const npm = process.env.npm_execpath
+  const options = {
+    cwd: blog,
+    stdio: 'inherit',
+    env: { ...process.env, TZ: 'Asia/Shanghai' }
+  }
+  if (npm) execFileSync(process.execPath, [npm, 'run', script], options)
+  else if (process.platform === 'win32') execFileSync('cmd.exe', ['/d', '/c', 'npm', 'run', script], options)
+  else execFileSync('npm', ['run', script], options)
+}
+
+const api = commentsOrigin(process.env.COMMENTS_API)
+// Never mix files left over from an older build (including deleted posts) into Pages.
+hexo('clean')
+hexo('build')
+rmSync(dist, { recursive: true, force: true })
+let posts = 0
+for (const entry of readdirSync(generated, { recursive: true, withFileTypes: true })) {
+  const source = join(entry.parentPath, entry.name)
+  const path = relative(generated, source).replaceAll('\\', '/')
+  if (entry.isSymbolicLink() || entry.name.startsWith('.') || entry.name === 'node_modules') {
+    throw new Error(`不能发布：${path}`)
+  }
+  if (entry.isDirectory()) continue
+  if (!/\.(html|xml|css|js|ico|png|jpe?g|gif|webp|avif|svg|woff2?|mp[34])$/i.test(path)) {
+    throw new Error(`非站点资源：${path}`)
+  }
+  const target = join(dist, path)
+  mkdirSync(dirname(target), { recursive: true })
+  if (!/^\d{4}\/\d{2}\/\d{2}\/[^/]+\/index\.html$/.test(path)) {
+    copyFileSync(source, target)
+    continue
+  }
+  // Keep the original Butterfly markup/scripts byte-for-byte outside the insertion.
+  const page = readFileSync(source, 'utf8')
+  const end = page.lastIndexOf('</body>')
+  if (end < 0 || !page.includes('id="post"')) throw new Error(`文章模板不完整：${path}`)
+  const tag = api ? `<script defer src="/comments.js" data-api="${api}"></script>` : ''
+  writeFileSync(target, page.slice(0, end) + tag + page.slice(end))
+  posts++
+}
+if (!posts) throw new Error('未生成任何文章，请检查 Hexo permalink 和源稿')
+if (api) copyFileSync(join(root, 'comments.js'), join(dist, 'comments.js'))
+console.log(`dist: ${posts} 篇文章，留言${api ? '已启用' : '未配置'}`)

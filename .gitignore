@@ -1,0 +1,15 @@
+node_modules/
+/dist/
+/blog/public/
+/blog/db.json
+/blog/.deploy_git/
+/studio/public/vendor/
+/studio/public/_worker.js
+.wrangler/
+.dev.vars*
+.env*
+*.log
+/.review/
+/%SystemDrive%/
+/undefined/
+/backups/

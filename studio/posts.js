@@ -1,0 +1,136 @@
+import { parse, stringify } from 'yaml'
+import { fail, json, readJson } from './http.js'
+
+const slugPattern = /^[\p{L}\p{N}][\p{L}\p{N}_-]{0,79}$/u
+const shaPattern = /^[0-9a-f]{40}$/
+const reserved = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i
+const conflict = () => fail(409, '版本发生变化，请重新读取或另存副本')
+function text(value, max) {
+  if (typeof value !== 'string' || value.length > max || value.includes('\0')) fail(400, `请检查字段格式及字数（最多 ${max} 字）`)
+  return value
+}
+function labels(values) {
+  if (!Array.isArray(values) || values.length > 10) fail(400, '分类和标签各限 10 项')
+  return [...new Set(values.map(value => {
+    const label = text(value, 40).trim()
+    if (!label || reserved.test(label) || /[\\/?#%<>:"|*\x00-\x1f]|\.$/.test(label)) fail(400, '分类或标签包含不支持的字符')
+    return label
+  }))]
+}
+function checkSlug(slug) {
+  if (!slugPattern.test(slug) || reserved.test(slug)) fail(400, '文章路径无效')
+  return slug
+}
+function draftFields(input) {
+  const { id, version, slug, sha, date } = input
+  if (typeof id !== 'string' || !/^[a-f0-9-]{36}$/.test(id) || !Number.isSafeInteger(version) || version < 0) fail(400, '草稿编号或版本无效')
+  if (slug) checkSlug(text(slug, 80))
+  if (sha && (!slug || !shaPattern.test(text(sha, 40)))) fail(400, '文章版本无效')
+  return { id, version, slug: slug || '', sha: sha || '', date: text(date || '', 40),
+    title: text(input.title, 150), body: text(input.body, 200000), description: text(input.description, 500),
+    tags: labels(input.tags), categories: labels(input.categories) }
+}
+
+export async function drafts(request, env, id) {
+  const db = env.DB, method = request.method
+  if (!id && method === 'GET') {
+    const { results } = await db.prepare('SELECT payload FROM drafts ORDER BY updated DESC').all()
+    return json({ items: results.map(row => JSON.parse(row.payload)) })
+  }
+  if (id && method === 'DELETE') {
+    const version = Number(new URL(request.url).searchParams.get('version'))
+    if (!Number.isSafeInteger(version) || version <= 0) fail(400, '需要版本号')
+    const result = await db.prepare('DELETE FROM drafts WHERE id=? AND version=?').bind(id, version).run()
+    if (!result.meta.changes) conflict()
+    return json({ ok: true })
+  }
+  if (!id || method !== 'PUT') fail(405, '不支持此操作')
+  const data = draftFields(await readJson(request))
+  if (data.id !== id) fail(400, '草稿编号不匹配')
+  const previous = data.version++
+  data.updatedAt = new Date().toISOString()
+  const payload = JSON.stringify(data)
+  const result = previous === 0
+    ? await db.prepare('INSERT OR IGNORE INTO drafts VALUES (?,1,?,?)').bind(id, payload, data.updatedAt).run()
+    : await db.prepare('UPDATE drafts SET version=version+1,payload=?,updated=? WHERE id=? AND version=?').bind(payload, data.updatedAt, id, previous).run()
+  if (!result.meta.changes) conflict()
+  return json(data)
+}
+
+async function github(env, path, body) {
+  if (!env.GITHUB_TOKEN) fail(503, '请先配置 GitHub 仓库凭据')
+  const response = await fetch(`https://api.github.com/repos/${env.GITHUB_REPO}/${path}`, {
+    method: body ? 'PUT' : 'GET', redirect: 'manual',
+    headers: { 'User-Agent': 'trhez-studio', Accept: 'application/vnd.github+json',
+      Authorization: `Bearer ${env.GITHUB_TOKEN}`, 'Content-Type': 'application/json' },
+    body: body && JSON.stringify(body)
+  })
+  if (response.status === 409 || (body && response.status === 422)) conflict()
+  if (!response.ok) fail(502, `GitHub 返回 ${response.status}，请检查仓库路径、文件及权限`)
+  return response.json()
+}
+const directory = 'contents/blog/source/_posts'
+const filePath = slug => `${directory}/${encodeURIComponent(checkSlug(slug))}.md`
+const ref = env => `?ref=${encodeURIComponent(env.GITHUB_BRANCH)}`
+const list = input => input == null ? [] : Array.isArray(input) ? input : [input]
+export function parsePost(source, slug, sha) {
+  const match = /^---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/.exec(source)
+  if (!match) fail(422, '无法读取文章头部，未修改原稿')
+  const meta = parse(match[1], { maxAliasCount: 10 })
+  const { title, date, description = '', tags, categories } = meta
+  if (!/^\d{4}-\d\d-\d\d[ T]/.test(date) || !list(categories).every(v => typeof v === 'string')) fail(422, '此文章日期或分类结构需在仓库内编辑')
+  const body = source.slice(match[0].length).replace(/^\r?\n/, '')
+  return { meta, post: { title, date, description, tags: list(tags), categories: list(categories), body, slug, sha } }
+}
+async function load(env, slug) {
+  const file = await github(env, filePath(slug) + ref(env))
+  if (file.type !== 'file' || file.encoding !== 'base64' || !file.content) fail(422, '文件过大或不是普通 Markdown 文件')
+  const source = new TextDecoder().decode(Uint8Array.from(atob(file.content), c => c.charCodeAt(0)))
+  return parsePost(source, slug, file.sha)
+}
+export async function posts(env, slug) {
+  if (slug) return json((await load(env, slug)).post)
+  const files = await github(env, directory + ref(env))
+  return json({ items: files.filter(f => f.type === 'file' && f.name.endsWith('.md')).map(f => ({ slug: f.name.slice(0, -3) })) })
+}
+function encode(source) {
+  const bytes = new TextEncoder().encode(source)
+  let binary = ''
+  for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.subarray(i, i + 8192))
+  return btoa(binary)
+}
+export function renderPost(meta, data, date) {
+  const fields = { ...meta, title: data.title.trim(), date, tags: data.tags, categories: data.categories, description: data.description }
+  // Quote strings (including YAML 1.1 booleans); Hexo expects local wall time for its date field.
+  const header = stringify(fields, { defaultStringType: 'QUOTE_DOUBLE', defaultKeyType: 'PLAIN', lineWidth: 0 })
+  return `---\n${header}---\n\n${data.body.trimEnd()}\n`
+}
+export async function publish(request, env) {
+  const data = draftFields(await readJson(request))
+  if (!data.title.trim() || !data.body.trim()) fail(400, '标题和正文不能为空')
+  if (data.version) {
+    const row = await env.DB.prepare('SELECT version FROM drafts WHERE id=?').bind(data.id).first()
+    if (row?.version !== data.version) conflict()
+  }
+  const slug = data.slug || data.id
+  const meta = {}
+  if (data.sha) {
+    const old = await load(env, slug)
+    if (old.post.sha !== data.sha) conflict()
+    Object.assign(meta, old.meta)
+  }
+  const date = meta.date || new Date(Date.now() + 28800000).toISOString().slice(0, 19).replace('T', ' ')
+  const result = await github(env, filePath(slug), {
+    message: `${data.sha ? '更新' : '发布'}：${data.title.trim()}`, branch: env.GITHUB_BRANCH,
+    content: encode(renderPost(meta, data, date)), sha: data.sha || undefined
+  })
+  return json({ slug, date, sha: result.content.sha, commit: result.commit.sha,
+    url: `${env.BLOG_ORIGIN}/${date.slice(0, 10).replaceAll('-', '/')}/${encodeURIComponent(slug)}/` })
+}
+export async function status(env, commit) {
+  if (!shaPattern.test(commit)) fail(400, '提交编号无效')
+  const result = await github(env, `actions/workflows/pages.yml/runs?head_sha=${commit}&per_page=1`)
+  const run = result.workflow_runs[0]
+  const state = !run ? 'waiting' : run.status !== 'completed' ? 'building' : run.conclusion === 'success' ? 'success' : 'failure'
+  return json({ state, url: run?.html_url || `https://github.com/${env.GITHUB_REPO}/actions` })
+}

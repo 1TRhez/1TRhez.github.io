@@ -1,0 +1,6 @@
+/admin/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  X-Frame-Options: DENY
+  Cache-Control: no-cache
+  Content-Security-Policy: default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; img-src https: 'self' data: blob:; style-src 'self' 'unsafe-inline'; form-action 'self'

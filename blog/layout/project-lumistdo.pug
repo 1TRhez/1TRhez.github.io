@@ -1,0 +1,260 @@
+//- ============================================================
+//- LumistDo 软件官网式介绍页（独立布局，不继承博客骨架）
+//-
+//- 这个文件刻意「不写 extends」：
+//-   一旦 extends 了主题的 includes/layout.pug，就会带上博客的顶栏、
+//-   侧边栏、页脚、樱花特效、看板娘……那就不是软件官网了。
+//-   所以这里从 doctype 开始，自己写完整的 HTML 结构。
+//-
+//- 内容由 source/projects/lumistdo/index.md 的 front-matter 提供：
+//-   layout: project-lumistdo  ← 全靠这一行切过来
+//-   title / desc / tags / links 由 scripts/projects.js 从 projects.yml 合并进来
+//-
+//- ⚠️ pug 坑：注释必须用 //-，用 // 会把后面的缩进内容当文本吐出去
+//- ⚠️ 想跑主题的 JS（深色模式切换等）就 include 主题的 additional-js.pug，
+//-    但那样会把樱花、看板娘一起带进来，所以这里选择什么都不加载。
+//- ============================================================
+
+- var repo = 'https://github.com/1TRhez/LumistDo'
+- var ver = 'v1.3.2'
+- var dl = repo + '/releases/download/' + ver + '/LumistDo-Setup-' + ver + '.exe'
+- var shot = function (n) { return url_for('/Blogimg/' + n) }
+- var icon = url_for('/Blogimg/lumistdo-icon.png')
+
+doctype html
+html(lang='zh-CN')
+  head
+    meta(charset='UTF-8')
+    meta(name='viewport' content='width=device-width, initial-scale=1.0, viewport-fit=cover')
+    title= (page.title || 'LumistDo') + ' · 存在感极低的桌面任务清单'
+    meta(name='description' content='LumistDo 览明贴 —— 一个常驻桌面、半透明无边框、可以沉到最底层不挡事的任务清单。Windows 开源免费，1.9 MB，不联网不带数据库。')
+    meta(name='theme-color' content='#0b0e14')
+    != favicon_tag('/lumistdo.ico')
+    link(rel='apple-touch-icon' href=icon)
+    //- 图标用 Font Awesome，和博客同一份本地文件，不额外发外链
+    link(rel='stylesheet' href=url_for(theme.asset.fontawesome))
+    link(rel='stylesheet' href=url_for('/css/lumistdo-site.css'))
+
+  body.lumi
+    //- ---------- 顶部导航 ----------
+    header.lumi-nav
+      .lumi-wrap.lumi-nav-inner
+        a.lumi-brand(href='#top')
+          img.lumi-brand-icon(src=icon alt='LumistDo 图标' width='24' height='24')
+          span.lumi-brand-name LUMISTDO
+          span.lumi-brand-sub 览明贴
+        nav.lumi-nav-links
+          a(href='#features') 功能
+          a(href='#look') 界面
+          a(href='#themes') 配色
+          a(href='#install') 安装
+          a.lumi-nav-blog(href=url_for('/projects/'))
+            i.fas.fa-arrow-left
+            |  返回博客
+
+    //- ---------- 主视觉 ----------
+    main#top
+      section.lumi-hero
+        .lumi-wrap.lumi-hero-inner
+          .lumi-hero-text
+            img.lumi-hero-icon(src=icon alt='LumistDo 图标' width='46' height='46')
+            p.lumi-eyebrow 开源 · Windows · 1.9 MB
+            h1.lumi-h1 一张贴着桌面的<br>任务便签
+            p.lumi-lead
+              | 半透明、无边框、不抢焦点。可以沉到所有窗口最底层，和壁纸融为一体；
+              | 想扫一眼的时候按一下快捷键，它才浮上来。
+            .lumi-cta
+              a.lumi-btn.lumi-btn-primary(href=dl)
+                i.fas.fa-download
+                |  下载 #{ver} 安装包
+                span.lumi-btn-note 31 MB
+              a.lumi-btn(href=repo target='_blank' rel='noopener')
+                i.fab.fa-github
+                |  源码仓库
+            p.lumi-hero-meta
+              | 免费 · 无需管理员权限 · 数据存在本地，不联网
+          //- 这里刻意不放截图，而是用 HTML + CSS 仿一个简易软件界面，
+          //- 好处：任意缩放都清晰、首屏不吃一张 260 KB 的图、能跟着主题色走。
+          .lumi-hero-shot
+            .lumi-mock(role='img' aria-label='LumistDo 界面示意：一张浮在桌面上的半透明任务清单')
+              .lumi-mock-bar
+                span.lumi-mock-logo LUMISTDO
+                span.lumi-mock-bar-icons
+                  i.fas.fa-thumbtack
+                  i.fas.fa-plus
+                  i.fas.fa-lock-open
+              ul.lumi-mock-list
+                li
+                  span.lumi-mock-dot
+                  span 整理书架第二层
+                li
+                  span.lumi-mock-dot
+                  span 预约周四洗牙
+                li
+                  span.lumi-mock-dot
+                  span 把旅行照片备份到移动硬盘
+                li
+                  span.lumi-mock-dot
+                  span 给绿萝浇水
+                li
+                  span.lumi-mock-dot
+                  span 读完《设计心理学》第 3 章
+                li.lumi-mock-ghost
+                  span.lumi-mock-dot
+                  span 撕一张便利贴写点什么
+              .lumi-mock-foot
+                span.lumi-mock-done
+                  i.fas.fa-chevron-right
+                  |  已完成
+                  b 2
+                i.fas.fa-gear
+      //- ---------- 一句话卖点 ----------
+      section.lumi-strip
+        .lumi-wrap.lumi-strip-inner
+          .lumi-strip-item
+            strong 置底
+            span 别人只有置顶，它可以沉到底
+          .lumi-strip-item
+            strong 快捷键
+            span 按一下浮出来，看完按回去
+          .lumi-strip-item
+            strong 真毛玻璃
+            span 真的把背后的桌面模糊掉
+          .lumi-strip-item
+            strong 1.9 MB
+            span 一个进程，不联网不带数据库
+
+      //- ---------- 功能 ----------
+      section.lumi-section#features
+        .lumi-wrap
+          p.lumi-eyebrow 功能
+          h2.lumi-h2 它解决的是「看一眼就走」这件事
+          p.lumi-section-lead
+            | 同类软件大多假设你要认真管理任务，于是越做越重。LumistDo 反过来：
+            | 它就是一张纸，贴在桌面上，存在感越低越好。
+          .lumi-features
+            .lumi-feature
+              .lumi-feature-icon
+                i.fas.fa-layer-group
+              h3 置底 + 固定位置
+              p 大多数同类软件只有「置顶」，它还能沉到所有窗口的最底层，跟壁纸融为一体。固定之后每次出现都在同一个位置，肌肉记忆能记住。
+            .lumi-feature
+              .lumi-feature-icon
+                i.fas.fa-keyboard
+              h3 位置模式快捷键
+              p 平时待在底层不动，桌面窗口太多、想扫一眼清单的时候，按一下快捷键就浮上来，看完再按回去。
+            .lumi-feature
+              .lumi-feature-icon
+                i.fas.fa-window-minimize
+              h3 缩略模式
+              p 顶栏整块渐隐，只剩下任务文字。鼠标贴到顶部才露出图标，平时几乎看不出那是个窗口。
+            .lumi-feature
+              .lumi-feature-icon
+                i.fas.fa-droplet
+              h3 真毛玻璃
+              p 调用系统接口把窗口背后的桌面内容真正模糊掉，而不是贴一层假的半透明色块。
+            .lumi-feature
+              .lumi-feature-icon
+                i.fas.fa-feather
+              h3 轻
+              p 一个 1.9 MB 的 exe，一个进程就起来了。不联网、不带数据库、不常驻后台服务。
+            .lumi-feature
+              .lumi-feature-icon
+                i.fas.fa-hard-drive
+              h3 数据在自己手里
+              p 所有任务就是 %APPDATA%\LumistDo 下的两个 JSON 文件。想备份直接复制，想搬走直接拷过去。
+
+      //- ---------- 界面 ----------
+      section.lumi-section.lumi-section-alt#look
+        .lumi-wrap
+          p.lumi-eyebrow 界面
+          h2.lumi-h2 三种存在方式
+          p.lumi-section-lead 从「完全不想看见」到「想看详细一点」，按场景切换。
+
+          .lumi-shot-row
+            figure.lumi-shot-card
+              .lumi-shot-img
+                img(src=shot('lumistdo-real-full.jpg') alt='常规模式：浮在桌面上的半透明任务清单' width='1120' height='1230' loading='lazy')
+              figcaption
+                strong 常规模式
+                span 完整的任务列表，点圆点就划掉
+            figure.lumi-shot-card
+              .lumi-shot-img
+                img(src=shot('lumistdo-real-compact.jpg') alt='缩略模式：顶栏渐隐只剩任务文字' width='844' height='535' loading='lazy')
+              figcaption
+                strong 缩略模式
+                span 顶栏渐隐，只剩任务本身
+            figure.lumi-shot-card
+              .lumi-shot-img
+                img(src=shot('lumistdo-frost.jpg') alt='毛玻璃效果' width='376' height='516' loading='lazy')
+              figcaption
+                strong 毛玻璃融合
+                span 和壁纸融为一体，不挡背后信息
+
+          .lumi-shot-row.lumi-shot-row-2
+            figure.lumi-shot-card
+              .lumi-shot-img
+                img(src=shot('lumistdo-settings.jpg') alt='设置面板' width='412' height='839' loading='lazy')
+              figcaption
+                strong 设置
+                span 窗口模式、透明度、开机自启，还有一键重置
+            figure.lumi-shot-card
+              .lumi-shot-img
+                img(src=shot('lumistdo-completed.jpg') alt='已完成列表' width='376' height='601' loading='lazy')
+              figcaption
+                strong 已完成
+                span 划掉的任务收进这里，随时能翻回来
+
+      //- ---------- 配色 ----------
+      section.lumi-section#themes
+        .lumi-wrap
+          p.lumi-eyebrow 配色
+          h2.lumi-h2 六套预设
+          p.lumi-section-lead 深空、暖夜、毛玻璃、海洋、薰衣草、素白，挑一个配你的壁纸。
+          .lumi-presets
+            img(src=shot('lumistdo-presets.jpg') alt='六套配色预设' width='1400' height='347' loading='lazy')
+
+      //- ---------- 安装 ----------
+      section.lumi-section.lumi-section-alt#install
+        .lumi-wrap.lumi-narrow
+          p.lumi-eyebrow 安装
+          h2.lumi-h2 下载、双击、完事
+          ol.lumi-steps
+            li
+              span.lumi-step-n 1
+              .lumi-step-body
+                strong 下载安装包
+                p 从 GitHub Releases 取最新版，当前是 #{ver}（31 MB）。
+            li
+              span.lumi-step-n 2
+              .lumi-step-body
+                strong 双击装完
+                p 不需要管理员权限，装完会在开始菜单和桌面留下快捷方式。
+            li
+              span.lumi-step-n 3
+              .lumi-step-body
+                strong 首次运行可能被 SmartScreen 拦一下
+                p 安装包没有做代码签名（个人项目，签名证书要钱）。点「更多信息 → 仍要运行」即可。
+          .lumi-download-card
+            .lumi-download-info
+              strong LumistDo #{ver}
+              span Windows 10 / 11 · 64 位 · 31 MB
+            .lumi-cta
+              a.lumi-btn.lumi-btn-primary(href=dl)
+                i.fas.fa-download
+                |  立即下载
+              a.lumi-btn(href=repo + '/releases' target='_blank' rel='noopener') 所有版本
+
+    //- ---------- 页脚 ----------
+    footer.lumi-footer
+      .lumi-wrap.lumi-footer-inner
+        .lumi-footer-left
+          strong LumistDo 览明贴
+          span 一个存在感很低的桌面任务清单
+        .lumi-footer-right
+          a(href=repo target='_blank' rel='noopener')
+            i.fab.fa-github
+            |  1TRhez/LumistDo
+          a(href=url_for('/projects/')) 返回项目列表
+          a(href=url_for('/')) 回到博客
+        p.lumi-footer-note 本站由 Hexo + Butterfly 驱动 · 项目页为独立设计

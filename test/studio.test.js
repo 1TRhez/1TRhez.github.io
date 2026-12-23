@@ -1,0 +1,105 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync, readdirSync } from 'node:fs'
+import { build } from 'esbuild'
+import { Miniflare, Response, convertV4MiniflareOptions } from 'miniflare'
+import { parsePost, renderPost } from '../studio/posts.js'
+
+const origin = 'https://studio.example.com'
+const blog = 'https://blog.example.com'
+const folder = 'blog/source/_posts/'
+test('existing Markdown preserves front matter, formulas and Chinese paths', () => {
+  for (const file of readdirSync(folder).filter(name => name.endsWith('.md'))) {
+    const { meta, post } = parsePost(readFileSync(folder + file, 'utf8'), file.slice(0,-3), 'x')
+    const copy = parsePost(renderPost(meta, post, post.date), post.slug, post.sha)
+    assert.equal(copy.meta.date, meta.date)
+    assert.equal(copy.meta.mathjax, meta.mathjax)
+    assert.equal(copy.post.body.trim(), post.body.trim())
+    assert.deepEqual(copy.post.categories, post.categories)
+  }
+})
+
+test('workerd: OAuth + D1 + R2 + GitHub publication + anonymous comments', async t => {
+  const bundle = await build({ entryPoints: ['studio/worker.js'], write: false, bundle: true, format: 'esm', platform: 'browser' })
+  let content, userId = 42, sha = 'a'.repeat(40)
+  const commit = 'b'.repeat(40)
+  const mf = new Miniflare(convertV4MiniflareOptions({
+    modules: true, script: bundle.outputFiles[0].text, compatibilityDate: '2026-06-01',
+    d1Databases: ['DB'], r2Buckets: ['IMAGES'],
+    bindings: { BLOG_ORIGIN: blog, GITHUB_CLIENT_ID: 'example', GITHUB_CLIENT_SECRET: 'test', GITHUB_OWNER_ID: '42', GITHUB_REPO: 'owner/repo', GITHUB_TOKEN: 'test', GITHUB_BRANCH: 'main', IP_SECRET: 'x'.repeat(32), TURNSTILE_SECRET: 'test', TURNSTILE_SITE_KEY: 'public' },
+    async outboundService(request) {
+      const url = new URL(request.url)
+      if (url.hostname === 'challenges.cloudflare.com') return Response.json({ success: true, hostname: 'blog.example.com', action: 'comment' })
+      if (url.pathname === '/login/oauth/access_token') return Response.json({ access_token: 'oauth' })
+      if (url.pathname === '/user') return Response.json({ id: userId, login: 'writer' })
+      if (url.pathname.endsWith('/pages.yml/runs')) return Response.json({ workflow_runs: [{ status: 'completed', conclusion: 'success' }] })
+      if (url.pathname.startsWith('/repos/owner/repo/contents/blog/source/_posts/') && url.pathname.endsWith('.md')) {
+        if (request.method === 'PUT') {
+          const data = await request.json()
+          if (data.branch !== 'main' || (content && data.sha !== sha)) return new Response(null, { status: 409 })
+          content = data.content
+          return Response.json({ content: { sha }, commit: { sha: commit } })
+        }
+        return Response.json({ sha, type: 'file', encoding: 'base64', content })
+      }
+      throw new Error('unexpected mock route')
+    }
+  }))
+  t.after(() => mf.dispose())
+  const db = await mf.getD1Database('DB')
+  for (const migration of readdirSync('studio/migrations')) {
+    for (const sql of readFileSync('studio/migrations/' + migration, 'utf8').split(';').filter(s => s.trim())) await db.prepare(sql).run()
+  }
+  let cookie = ''
+  function call(path, method = 'GET', data, from = origin) {
+    const raw = data instanceof Uint8Array
+    return mf.dispatchFetch(origin + path, { method, redirect: 'manual', headers: {
+      Origin: from, Cookie: cookie, 'CF-Connecting-IP': '203.0.113.9', 'Content-Type': raw ? 'image/jpeg' : 'application/json'
+    }, body: raw ? data : JSON.stringify(data) })
+  }
+  const admin = (path, ...args) => call('/api/admin/' + path, ...args)
+  assert.equal((await admin('me')).status, 401)
+  assert.deepEqual(await (await call('/auth/status')).json(), { ready: true })
+  assert.equal((await call('/auth/callback?code=x')).status, 403)
+  const login = await call('/auth/login')
+  cookie = login.headers.get('set-cookie').split(';')[0]
+  const state = new URL(login.headers.get('location')).searchParams.get('state')
+  const callback = '/auth/callback?code=test&state=' + state
+  userId = 7
+  const denied = await call(callback)
+  assert.equal(denied.status, 403, await denied.text())
+  userId = 42
+  const session = await call(callback)
+  assert.equal(session.status, 302)
+  cookie = session.headers.get('set-cookie').match(/__Host-session=[^;]+/)[0]
+  assert.deepEqual(await (await admin('me')).json(), { login: 'writer' })
+  assert.equal((await admin('logout', 'POST', {}, blog)).status, 403)
+  const id = crypto.randomUUID(), path = 'drafts/' + id
+  const draft = { id, title: '你好: #1', body: '**中文**', tags: ['测试'], categories: [], description: '', version: 0 }
+  const saved = await (await admin(path, 'PUT', draft)).json()
+  assert.equal(saved.version, 1, JSON.stringify(saved))
+  assert.equal((await admin(path, 'PUT', draft)).status, 409)
+  assert.equal((await admin(path + '?version=2', 'DELETE')).status, 409)
+  const result = await (await admin('publish', 'POST', saved)).json()
+  assert.equal(result.commit, commit, JSON.stringify(result))
+  const source = await (await admin('posts/' + id)).json()
+  assert.equal(source.body.trim(), draft.body)
+  assert.equal(source.title, draft.title)
+  assert.equal((await (await admin('status/' + commit)).json()).state, 'success')
+  sha = 'c'.repeat(40)
+  assert.equal((await admin('publish', 'POST', { ...saved, ...source })).status, 409)
+  assert.equal((await admin(path + '?version=1', 'DELETE')).status, 200)
+  const image = await (await admin('images', 'POST', new Uint8Array([255,216,255,0]))).json()
+  assert.equal((await call(new URL(image.url).pathname)).headers.get('content-type'), 'image/jpeg')
+  const endpoint = '/api/comments?path=/post/'
+  assert.equal((await call(endpoint)).status, 403)
+  const preflight = await call(endpoint, 'OPTIONS', undefined, blog)
+  assert.equal(preflight.headers.get('access-control-allow-origin'), blog)
+  const sent = await call(endpoint, 'POST', { name: '访客', body: '你好', path: '/post/', token: 'test' }, blog)
+  assert.equal(sent.status, 201, await sent.text())
+  assert.equal((await admin('comments/1', 'PATCH', { reply: '收到' })).status, 200)
+  const list = await (await call(endpoint, 'GET', undefined, blog)).json()
+  assert.equal(list.items[0].reply, '收到')
+  assert.equal((await admin('logout', 'POST')).status, 200)
+  assert.equal((await admin('comments?status=approved')).status, 401)
+})
