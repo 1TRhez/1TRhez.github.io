@@ -18,6 +18,11 @@
       #post-comment small { display: block; font-size: .9em; color: var(--grey,#777) }
       #post-comment button { background: #17689d; color: white; border-radius: .5rem; padding: .45rem 1rem; width: fit-content; cursor: pointer }
       #post-comment button:disabled { opacity: .6; cursor: default }
+      #post-comment .send-row {display:flex;align-items:center;gap:.7rem;flex-wrap:wrap}
+      #post-comment .verification {line-height:0;max-width:100%}
+      #post-comment .name-warning {color:#c66b31;margin-left:.6em;font-size:.85em}
+      #post-comment .reply-context {border-left:3px solid var(--theme-color,#49b1f5);padding-left:.75rem;margin:.5rem 0}
+      #post-comment .reply-action {background:transparent;color:var(--theme-color,#17689d);padding:.3rem 0}
       #post-comment .reader-note { border-top: 1px solid var(--light-grey,#ddd); margin: 1rem 0; padding-top: 1rem }
       #post-comment .reader-text { white-space: pre-wrap; margin: .5rem 0 }
       #post-comment .owner-note { border-left: 3px solid var(--theme-color,#49b1f5); padding-left: 1rem; margin: 1rem 0 }
@@ -25,27 +30,49 @@
     </style>
     <div class="comment-head"><div class="comment-headline">留言</div></div>
     <form>
-      <label>昵称<input type="text" required maxlength="24" autocomplete="nickname" placeholder="怎么称呼你？"></label>
+      <div class="reply-context" hidden><span></span> <button class="reply-action" type="button">取消回复</button></div>
+      <label>昵称<span class="name-warning" role="status" hidden>就你也想冒充我o.O?</span><input type="text" required maxlength="24" autocomplete="nickname" placeholder="怎么称呼你？"></label>
       <label>留言内容<textarea required maxlength="2000" rows="4" placeholder="写下你的想法…"></textarea></label>
       <small>无需注册。留言将公开昵称、脱敏 IP 前缀和大致地区。昵称可重名，只有带蓝色「站主」标记的留言和回复来自站主。请勿填写隐私信息。</small>
-      <div class="verification"></div>
-      <button disabled>发送留言</button>
-      <div role="status"></div>
+      <div class="send-row"><button type="submit" disabled>发送留言</button><span class="verify-state" role="status"></span><div class="verification"></div></div>
+      <div class="send-status" role="status"></div>
     </form>
     <div class="notes"></div>
     <div class="load-status" role="status"></div>
-    <button type="button" hidden>加载更多</button>`
+    <button class="more-notes" type="button" hidden>加载更多</button>`
   // Keep the form off the page until the API confirms verification is configured.
 
   const find = selector => root.querySelector(selector)
   const form = find('form')
   const name = find('input')
   const body = find('textarea')
-  const submit = find('form button')
-  const status = find('form [role=status]')
+  const submit = find('button[type=submit]')
+  const status = find('.send-status')
   const notes = find('.notes')
   const loadStatus = find('.load-status')
-  const more = find('button[type=button]')
+  const more = find('.more-notes')
+  const context = find('.reply-context')
+  const badge = find('.verify-state')
+  let parentId = null, key, started = false
+  function replyTo(item) {
+    if (sending) return
+    parentId = item?.id ?? null
+    context.hidden = !item
+    context.querySelector('span').textContent = item ? `回复 ${item.name}` : ''
+    submit.textContent = item ? '发送回复' : '发送留言'
+    if (item) body.focus()
+  }
+  context.querySelector('button').onclick = () => replyTo(null)
+  name.oninput = () => {
+    find('.name-warning').hidden = !/站主|站长|站長|博主|管理员|admin|1tr|trhez|(?:^|[^a-z0-9])tr(?:$|[^a-z0-9])/i.test(name.value.normalize('NFKC').replace(/[\u200b-\u200f\ufeff]/g, ''))
+  }
+  body.oninput = () => {
+    if (!started && key && body.value.trim()) {
+      started = true
+      badge.textContent = '正在验证…'
+      verification(key)
+    }
+  }
   let before, widgetId, token, sending = false, loadId = 0
 
   function element(tag, text, className = '') {
@@ -58,6 +85,7 @@
   function render(item) {
     const note = element('div', '', 'reader-note')
     const date = new Date(item.createdAt).toLocaleString('zh-CN')
+    if (item.parentId) note.append(element('small', item.parentName ? `回复 ${item.parentName}：${item.excerpt}` : '原留言已不可见', 'reply-context'))
     if (item.owner) {
       note.classList.add('owner-note')
       note.append(element('strong', '站主'), ' ')
@@ -69,24 +97,33 @@
       reply.append(element('strong', '站主'), element('div', item.reply, 'reader-text'))
       note.append(reply)
     }
+    if (key) {
+      const action = element('button', '回复', 'reply-action')
+      action.type = 'button'
+      action.onclick = () => replyTo(item)
+      note.append(action)
+    }
     notes.append(note)
   }
 
   function authorize(value) {
     token = value
+    badge.textContent = value ? '✓ 验证通过' : '正在验证…'
     submit.disabled = sending || !token
   }
 
   function verification(sitekey) {
     const failed = () => {
       authorize('')
+      badge.textContent = ''
       status.textContent = '验证加载失败，请检查网络后刷新页面。'
     }
     if (!sitekey) return failed()
     const mount = () => {
       try {
         widgetId = window.turnstile.render(find('.verification'), {
-          sitekey, action: 'comment', size: 'flexible', callback: authorize,
+          sitekey, action: 'comment', size: 'compact', appearance: 'interaction-only', callback: authorize,
+          'before-interactive-callback': () => { badge.textContent = '' },
           'expired-callback': () => authorize(''), 'error-callback': failed
         })
       } catch { failed() }
@@ -121,7 +158,7 @@
       if (!root.isConnected) post.append(root)
       form.hidden = !siteKey
       form.style.display = siteKey ? '' : 'none'
-      if (siteKey && !before && widgetId === undefined) verification(siteKey)
+      key = siteKey
       if (!before) notes.replaceChildren()
       items.forEach(render)
       loadStatus.textContent = notes.childElementCount ? '' : '还没有留言，来写第一条吧。'
@@ -145,9 +182,12 @@
     try {
       const result = await call(endpoint, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: name.value, body: body.value, path, token })
+        body: JSON.stringify({ name: name.value, body: body.value, path, token, parentId })
       })
       body.value = ''
+      parentId = null
+      context.hidden = true
+      submit.textContent = '发送留言'
       if (result.status === 'pending') {
         status.textContent = '留言已提交，站主审核后显示。'
       } else {
@@ -160,7 +200,12 @@
     } finally {
       sending = more.disabled = name.readOnly = body.readOnly = false
       authorize('')
-      window.turnstile.reset(widgetId)
+      if (!body.value && widgetId !== undefined) {
+        window.turnstile.remove(widgetId)
+        widgetId = undefined
+        started = false
+        badge.textContent = ''
+      } else window.turnstile.reset(widgetId)
     }
   }
   load()

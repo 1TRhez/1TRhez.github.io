@@ -85,8 +85,10 @@ async function submit(request, env, data) {
   const links = text.match(/(?:https?:\/\/)?(?:[\da-z-]+\.)+[a-z]{2,}\b|https?:\/\/|www\./gi) || []
   if (links.length > 2) return error('每条留言最多包含两个链接')
   const suspicious = links.length || /<\/?[a-z!]|加微|代刷|博彩|返利|刷单|兼职赚钱/i.test(text) ||
-    /站主|博主|管理员|admin|1trhez/i.test(name.normalize('NFKC'))
+    /站主|站长|站長|博主|管理员|admin|1tr|trhez|(?:^|[^a-z0-9])tr(?:$|[^a-z0-9])/i.test(name.normalize('NFKC').replace(/[\u200b-\u200f\ufeff]/g, ''))
   const status = suspicious ? 'pending' : 'approved'
+  const parent = data.parentId ?? null
+  if (parent !== null && (!Number.isSafeInteger(parent) || parent <= 0)) return error('回复编号无效')
   const ip = source(request.headers.get('CF-Connecting-IP'))
   if (!ip || !env.TURNSTILE_SECRET || !env.TURNSTILE_SITE_KEY || !env.BLOG_ORIGIN ||
       !(env.IP_SECRET?.length >= 32)) return error('留言服务暂不可用', 503)
@@ -99,12 +101,14 @@ async function submit(request, env, data) {
   const now = Date.now()
   // One write statement so simultaneous requests cannot both pass the check.
   const row = await env.DB.prepare(`
-    INSERT INTO comments (path, name, body, created_ms, location, ip_hash, status)
-    SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7
+    INSERT INTO comments (path, name, body, created_ms, location, ip_hash, status, parent_id)
+    SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8
     WHERE NOT EXISTS (SELECT 1 FROM comments WHERE ip_hash = ?6 AND created_ms > ?4 - 30000)
+      AND (?8 IS NULL OR EXISTS (SELECT 1 FROM comments WHERE id=?8 AND path=?1 AND status='approved'))
       AND (SELECT count(*) FROM comments WHERE ip_hash = ?6 AND created_ms > ?4 - 3600000) < 10
     RETURNING id
-  `).bind(path, name, body, now, location, hash, status).first()
+  `).bind(path, name, body, now, location, hash, status, parent).first()
+  if (!row && parent && !await env.DB.prepare("SELECT id FROM comments WHERE id=? AND path=? AND status='approved'").bind(parent, path).first()) return error('原留言已不可见，请取消回复后重试', 409)
   if (!row) return error('留言过于频繁，每 30 秒限一条，每小时最多 10 条', 429)
   return Response.json({ status }, { status: 201 })
 }
@@ -123,10 +127,13 @@ async function list(env, params, admin) {
   const args = [status, before === null ? Number.MAX_SAFE_INTEGER : +before]
   if (!admin) args.push(path)
   const { results } = await env.DB.prepare(`
-    SELECT id, path, name, body, created_ms, location, reply, is_owner FROM comments
-    WHERE status = ? AND id < ? ${admin ? '' : 'AND path = ?'} ORDER BY id DESC LIMIT 30
+    SELECT c.id, c.path, c.name, c.body, c.created_ms, c.location, c.reply, c.is_owner,
+      c.parent_id, p.name AS parent_name, substr(p.body,1,60) AS excerpt
+    FROM comments c LEFT JOIN comments p ON p.id=c.parent_id AND p.path=c.path AND p.status='approved'
+    WHERE c.status = ? AND c.id < ? ${admin ? '' : 'AND c.path = ?'} ORDER BY c.id DESC LIMIT 30
   `).bind(...args).all()
-  const items = results.map(({ created_ms, is_owner, ...item }) => ({
+  const items = results.map(({ created_ms, is_owner, parent_id, parent_name, excerpt, ...item }) => ({
+    ...(parent_id ? { parentId: parent_id, parentName: parent_name, excerpt } : {}),
     ...item, ...(is_owner ? { owner: true } : {}), createdAt: new Date(created_ms).toISOString()
   }))
   const ready = env.TURNSTILE_SECRET && env.IP_SECRET?.length >= 32 && env.BLOG_ORIGIN

@@ -13,6 +13,7 @@ function fixture(t) {
   const db = new DatabaseSync(':memory:')
   db.exec(migration)
   db.exec(readFileSync(new URL('../studio/migrations/0004_owner.sql', import.meta.url), 'utf8'))
+  db.exec(readFileSync(new URL('../studio/migrations/0005_replies.sql', import.meta.url), 'utf8'))
   t.after(() => db.close())
   const env = {
     BLOG_ORIGIN: 'https://blog.example', IP_SECRET: 'a'.repeat(32),
@@ -66,6 +67,22 @@ test('public submission ignores forged identity, hides full IP and joins canonic
   assert.equal(row.ip_hash.length, 44)
   assert.ok(!JSON.stringify(row).includes('203.0.113.95'))
   assert.deepEqual((await call('/api/comments?path=/other')).items, [])
+})
+
+test('reserved nicknames queue; ordinary replies reference only approved same-page parents', async t => {
+  const { post, call } = fixture(t)
+  let i = 1
+  const send = data => post(data, `192.0.2.${i++}`)
+  assert.equal((await send({ name: 'Tree' })).status, 'approved')
+  for (const name of ['TR','TR.','1TRhez','1TRhez.','1TR','1TR.','1trhez','站长','ＴＲ']) {
+    assert.equal((await send({ name })).status, 'pending')
+  }
+  assert.equal((await send({ parentId: 2 })).code, 409)
+  assert.equal((await send({ parentId: 1, path: '/other/' })).code, 409)
+  assert.equal((await send({ parentId: 1 })).status, 'approved')
+  assert.equal((await call(publicList)).items[0].parentName, 'Tree')
+  await call(admin + '/1', 'PATCH', { status: 'spam' })
+  assert.equal((await call(publicList)).items[0].excerpt, null)
 })
 
 test('moderate, reply, approve, spam and delete', async t => {

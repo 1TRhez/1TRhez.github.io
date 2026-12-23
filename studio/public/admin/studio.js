@@ -320,6 +320,7 @@ function commentCard(item) {
   const card = el('div', '', 'paper')
   card.append(el('strong', item.owner ? `站主 · ${item.name}` : item.name), el('small', ` · ${item.location || ''} · ${timestamp(item.createdAt)}`), el('div', item.path), el('p', item.body))
   if (status === 'pending') card.append(el('small', '仅后台可见。点「公开」后，留言和站主回复才会一起显示。'))
+  if (item.parentId) card.append(el('small', `回复 ${item.parentName || '原留言已不可见'} · #${item.parentId}`))
   const reply = el('blockquote', item.reply)
   reply.hidden = !item.reply
   const actions = el('div', '', 'row')
@@ -348,12 +349,21 @@ function commentCard(item) {
   return card
 }
 
-let before, offset
+let before
 async function load(target, nextStatus = status, more = false) {
   if (!await save()) return
   if (target === 'editor') return navigate(target)
-  const query = target === 'comments' ? `?status=${nextStatus}` + (more ? `&before=${before}` : '') : target === 'posts' && more ? `?offset=${offset}` : ''
+  const query = target === 'comments' ? `?status=${nextStatus}` + (more ? `&before=${before}` : '') : ''
   const { items, next } = await api(target + query)
+  if (target === 'posts') {
+    for (let offset = next; offset;) {
+      const batch = await api(`posts?offset=${offset}`)
+      items.push(...batch.items)
+      offset = batch.next
+    }
+    const date = item => (item.date || '').replace('T', ' ')
+    items.sort((a, b) => date(b).localeCompare(date(a)) || a.slug.localeCompare(b.slug))
+  }
   status = nextStatus
   if (!more) {
     navigate(target)
@@ -361,8 +371,7 @@ async function load(target, nextStatus = status, more = false) {
   }
   for (const b of document.querySelectorAll('[data-status]')) b.setAttribute('aria-pressed', b.dataset.status === status)
   before = items.at(-1)?.id
-  offset = next
-  $('more').hidden = target === 'posts' ? !next : target !== 'comments' || items.length < 30
+  $('more').hidden = target !== 'comments' || items.length < 30
   const render = { drafts: draftCard, posts: postCard, comments: commentCard }[target]
   $('items').append(...items.map(render))
   if (!$('items').childElementCount) $('items').append(el('p', '暂无内容', 'paper'))
