@@ -122,7 +122,7 @@
     const mount = () => {
       try {
         widgetId = window.turnstile.render(find('.verification'), {
-          sitekey, action: 'comment', size: 'compact', appearance: 'interaction-only', callback: authorize,
+          sitekey, action: 'comment', size: 'normal', appearance: 'interaction-only', callback: authorize,
           'before-interactive-callback': () => { badge.textContent = '' },
           'expired-callback': () => authorize(''), 'error-callback': failed
         })
