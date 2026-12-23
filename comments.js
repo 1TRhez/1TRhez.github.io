@@ -27,7 +27,7 @@
     <form>
       <label>昵称<input type="text" required maxlength="24" autocomplete="nickname" placeholder="怎么称呼你？"></label>
       <label>留言内容<textarea required maxlength="2000" rows="4" placeholder="写下你的想法…"></textarea></label>
-      <small>无需注册。留言将公开昵称、脱敏 IP 前缀和大致地区。昵称可重名，只有带蓝色「站主」标记的回复来自站主。请勿填写隐私信息。</small>
+      <small>无需注册。留言将公开昵称、脱敏 IP 前缀和大致地区。昵称可重名，只有带蓝色「站主」标记的留言和回复来自站主。请勿填写隐私信息。</small>
       <div class="verification"></div>
       <button disabled>发送留言</button>
       <div role="status"></div>
@@ -58,8 +58,12 @@
   function render(item) {
     const note = element('div', '', 'reader-note')
     const date = new Date(item.createdAt).toLocaleString('zh-CN')
+    if (item.owner) {
+      note.classList.add('owner-note')
+      note.append(element('strong', '站主'), ' ')
+    }
     note.append(element('bdi', item.name), element('div', item.body, 'reader-text'),
-      element('small', `${date} · ${item.location}`))
+      element('small', item.location ? `${date} · ${item.location}` : date))
     if (item.reply) {
       const reply = element('div', '', 'owner-note')
       reply.append(element('strong', '站主'), element('div', item.reply, 'reader-text'))

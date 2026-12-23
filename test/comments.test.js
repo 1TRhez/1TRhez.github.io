@@ -12,6 +12,7 @@ const admin = '/api/admin/comments'
 function fixture(t) {
   const db = new DatabaseSync(':memory:')
   db.exec(migration)
+  db.exec(readFileSync(new URL('../studio/migrations/0004_owner.sql', import.meta.url), 'utf8'))
   t.after(() => db.close())
   const env = {
     BLOG_ORIGIN: 'https://blog.example', IP_SECRET: 'a'.repeat(32),
@@ -54,7 +55,7 @@ function fixture(t) {
 
 test('public submission ignores forged identity, hides full IP and joins canonical paths', async t => {
   const { db, post, call } = fixture(t)
-  const result = await post({ path: encodeURI(path + 'index.html'), reply: '伪造', location: '虚构', status: 'spam' })
+  const result = await post({ path: encodeURI(path + 'index.html'), owner: true, reply: '伪造', location: '虚构', status: 'spam' })
   assert.deepEqual(result, { code: 201, status: 'approved' })
   const { items, siteKey } = await call(publicList)
   assert.equal(siteKey, 'sitekey')

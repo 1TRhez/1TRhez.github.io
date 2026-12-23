@@ -123,11 +123,11 @@ async function list(env, params, admin) {
   const args = [status, before === null ? Number.MAX_SAFE_INTEGER : +before]
   if (!admin) args.push(path)
   const { results } = await env.DB.prepare(`
-    SELECT id, path, name, body, created_ms, location, reply FROM comments
+    SELECT id, path, name, body, created_ms, location, reply, is_owner FROM comments
     WHERE status = ? AND id < ? ${admin ? '' : 'AND path = ?'} ORDER BY id DESC LIMIT 30
   `).bind(...args).all()
-  const items = results.map(({ created_ms, ...item }) => ({
-    ...item, createdAt: new Date(created_ms).toISOString()
+  const items = results.map(({ created_ms, is_owner, ...item }) => ({
+    ...item, ...(is_owner ? { owner: true } : {}), createdAt: new Date(created_ms).toISOString()
   }))
   const ready = env.TURNSTILE_SECRET && env.IP_SECRET?.length >= 32 && env.BLOG_ORIGIN
   return Response.json(admin ? { items } : { items, siteKey: ready && env.TURNSTILE_SITE_KEY || '' })
@@ -148,11 +148,18 @@ export async function comments(request, env) {
       const row = await env.DB.prepare('DELETE FROM comments WHERE id = ? RETURNING id').bind(+item[1]).first()
       return row ? Response.json(row) : error('留言不存在', 404)
     }
-    if (!(method === 'POST' && pathname === '/api/comments') && !(item && method === 'PATCH')) {
+    if (!(method === 'POST' && (admin || pathname === '/api/comments')) && !(item && method === 'PATCH')) {
       return error('不支持的留言操作', 405)
     }
     const data = await request.json().catch(() => null)
     if (!data || typeof data !== 'object' || Array.isArray(data)) return error('无效的请求数据')
+    if (admin) {
+      const path = pagePath(data.path), body = clean(data.body)
+      if (!path || !body || body.length > 2000) return error('请检查文章地址和留言内容（1 至 2000 字）')
+      const row = await env.DB.prepare(`INSERT INTO comments(path,name,body,created_ms,location,ip_hash,status,is_owner)
+        VALUES (?, '1TRhez', ?, ?, '', '', 'approved', 1) RETURNING id`).bind(path, body, Date.now()).first()
+      return Response.json(row, { status: 201 })
+    }
     if (!item) return await submit(request, env, data)
     const fields = Object.keys(data)
     const field = fields[0]

@@ -33,7 +33,12 @@ for (const storage of ['D1', 'R2']) test(`workerd: OAuth + ${storage} photos + G
       if (url.pathname === '/login/oauth/access_token') return Response.json({ access_token: 'oauth' })
       if (url.pathname === '/user') return Response.json({ id: userId, login: 'writer' })
       if (url.pathname.endsWith('/pages.yml/runs')) return Response.json({ workflow_runs: [{ status: 'completed', conclusion: 'success' }] })
+      if (url.pathname.endsWith('/contents/blog/source/_posts')) return Response.json([{ type: 'file', name: '你好-1.md' }])
       if (url.pathname.startsWith('/repos/owner/repo/contents/blog/source/_posts/') && url.pathname.endsWith('.md')) {
+        if (request.method === 'DELETE') {
+          assert.equal((await request.json()).sha, sha)
+          return Response.json({ commit: { sha: commit } })
+        }
         if (request.method === 'PUT') {
           const data = await request.json()
           if (data.branch !== 'main' || (content && data.sha !== sha)) return new Response(null, { status: 409 })
@@ -83,12 +88,17 @@ for (const storage of ['D1', 'R2']) test(`workerd: OAuth + ${storage} photos + G
   assert.equal((await admin(path + '?version=2', 'DELETE')).status, 409)
   const result = await (await admin('publish', 'POST', saved)).json()
   assert.equal(result.commit, commit, JSON.stringify(result))
-  const source = await (await admin('posts/' + id)).json()
+  assert.equal(result.slug, '你好-1')
+  assert.equal((await (await admin('posts')).json()).items[0].title, draft.title)
+  const source = await (await admin('posts/' + result.slug)).json()
   assert.equal(source.body.trim(), draft.body)
   assert.equal(source.title, draft.title)
   assert.equal((await (await admin('status/' + commit)).json()).state, 'success')
   sha = 'c'.repeat(40)
   assert.equal((await admin('publish', 'POST', { ...saved, ...source })).status, 409)
+  const remove = version => admin('posts/' + result.slug, 'DELETE', { sha: version, confirm: result.slug })
+  assert.equal((await remove(source.sha)).status, 409)
+  assert.equal((await remove(sha)).status, 200)
   const cleanup = body => mf.dispatchFetch(origin + '/api/admin/' + path + '?version=1', {
     method: 'DELETE', headers: { Origin: origin, Cookie: cookie }, body
   })
@@ -116,6 +126,8 @@ for (const storage of ['D1', 'R2']) test(`workerd: OAuth + ${storage} photos + G
   assert.equal((await admin('comments/1', 'PATCH', { reply: '收到' })).status, 200)
   const list = await (await call(endpoint, 'GET', undefined, blog)).json()
   assert.equal(list.items[0].reply, '收到')
+  assert.equal((await admin('comments', 'POST', { path: '/post/', body: '欢迎' })).status, 201)
+  assert.equal((await (await call(endpoint, 'GET', undefined, blog)).json()).items[0].owner, true)
   assert.equal((await admin('logout', 'POST')).status, 200)
   assert.equal((await admin('comments?status=approved')).status, 401)
 })

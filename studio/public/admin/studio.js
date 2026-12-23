@@ -93,7 +93,7 @@ function openDraft(source = {}) {
   draft = { id: crypto.randomUUID(), version: 0, slug: '', sha: '', date: '', updatedAt: '', ...source }
   for (const key of ['title', 'body', 'description']) $(key).value = draft[key] || ''
   for (const key of ['tags', 'categories']) $(key).value = (draft[key] || []).join('，')
-  $('kind').textContent = draft.slug || '新文章 · Markdown'
+  $('kind').textContent = draft.slug ? `编辑 · ${draft.title || draft.slug}` : '新文章 · Markdown'
   $('meta').open = false
   dirty = conflict = false
   $('conflict').hidden = true
@@ -226,7 +226,7 @@ $('publish').onclick = () => run(async () => {
       catch (error) { toast(`文章已提交，无需重复发布。原草稿仍保留：${error.message}`) }
     }
   } catch (error) {
-    if (error.status === 409) showConflict('仓库文章或草稿版本已变化，未覆盖。请另存副本后从文章列表读取最新版本，再手动合并。')
+    if (error.status === 409) showConflict('文章路径已存在或版本已变化，未覆盖。新文章可换标题重试；更新请先读取最新版本。')
     else throw error
   } finally { $('publish').textContent = '发布 ↗' }
 })
@@ -289,16 +289,37 @@ function draftCard(item) {
 }
 
 function postCard(item) {
-  const card = el('div', '', 'row paper')
-  card.append(el('strong', item.slug, 'grow'), button('编辑', async () => {
-    openDraft(await api('posts/' + enc(item.slug)))
+  const card = el('div', '', 'paper')
+  const actions = el('div', '', 'row')
+  const target = 'posts/' + enc(item.slug)
+  card.append(el('strong', item.title || item.slug))
+  if (item.date) card.append(el('small', ' · ' + item.date.slice(0, 10)))
+  actions.append(button('编辑', async () => {
+    openDraft(await api(target))
   }))
+  if (item.sha) {
+    const path = '/' + item.date.slice(0, 10).replaceAll('-', '/') + '/' + enc(item.slug) + '/'
+    actions.append(button('站主留言', async () => {
+      const body = prompt(`以站主身份公开留言至《${item.title}》（最多 2000 字）`)
+      if (!body?.trim()) return
+      await api('comments', 'POST', { path, body })
+      toast('站主留言已公开')
+      await load('comments', 'approved')
+    }), button('删除文章', async () => {
+      if (prompt(`确认下架《${item.title}》？将删除仓库源稿并重新构建，保留留言、图片和草稿。输入“删除”确认。`) !== '删除') return
+      const result = await api(target, 'DELETE', { sha: item.sha, confirm: item.slug })
+      card.remove()
+      watch({ ...result, title: `下架：${item.title}` })
+    }, 'danger'))
+  }
+  card.append(actions)
   return card
 }
 
 function commentCard(item) {
   const card = el('div', '', 'paper')
-  card.append(el('strong', item.name), el('small', ` · ${item.location || ''} · ${timestamp(item.createdAt)}`), el('div', item.path), el('p', item.body))
+  card.append(el('strong', item.owner ? `站主 · ${item.name}` : item.name), el('small', ` · ${item.location || ''} · ${timestamp(item.createdAt)}`), el('div', item.path), el('p', item.body))
+  if (status === 'pending') card.append(el('small', '仅后台可见。点「公开」后，留言和站主回复才会一起显示。'))
   const reply = el('blockquote', item.reply)
   reply.hidden = !item.reply
   const actions = el('div', '', 'row')
@@ -327,12 +348,12 @@ function commentCard(item) {
   return card
 }
 
-let before
+let before, offset
 async function load(target, nextStatus = status, more = false) {
   if (!await save()) return
   if (target === 'editor') return navigate(target)
-  const query = target === 'comments' ? `?status=${nextStatus}` + (more ? `&before=${before}` : '') : ''
-  const { items } = await api(target + query)
+  const query = target === 'comments' ? `?status=${nextStatus}` + (more ? `&before=${before}` : '') : target === 'posts' && more ? `?offset=${offset}` : ''
+  const { items, next } = await api(target + query)
   status = nextStatus
   if (!more) {
     navigate(target)
@@ -340,7 +361,8 @@ async function load(target, nextStatus = status, more = false) {
   }
   for (const b of document.querySelectorAll('[data-status]')) b.setAttribute('aria-pressed', b.dataset.status === status)
   before = items.at(-1)?.id
-  $('more').hidden = target !== 'comments' || items.length < 30
+  offset = next
+  $('more').hidden = target === 'posts' ? !next : target !== 'comments' || items.length < 30
   const render = { drafts: draftCard, posts: postCard, comments: commentCard }[target]
   $('items').append(...items.map(render))
   if (!$('items').childElementCount) $('items').append(el('p', '暂无内容', 'paper'))

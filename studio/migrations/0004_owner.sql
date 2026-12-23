@@ -1,0 +1,1 @@
+ALTER TABLE comments ADD COLUMN is_owner INTEGER NOT NULL DEFAULT 0 CHECK (is_owner IN (0, 1));

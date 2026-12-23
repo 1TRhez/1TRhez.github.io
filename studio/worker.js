@@ -1,7 +1,7 @@
 import { auth, logout, requireOwner } from './auth.js'
 import { comments } from './comments.js'
 import { bounded, fail, HttpError, json } from './http.js'
-import { drafts, posts, publish, status } from './posts.js'
+import { deletePost, drafts, posts, publish, status } from './posts.js'
 
 async function upload(request, env, origin) {
   const bytes = new Uint8Array(await request.arrayBuffer())
@@ -65,10 +65,11 @@ async function route(request, env, url) {
   if (section === 'logout' && method === 'POST') return logout(env, user.key)
   if (section === 'comments') return comments(req, env)
   if (section === 'drafts') return drafts(req, env, param)
-  if (section === 'posts' && method === 'GET') {
+  if (section === 'posts' && (method === 'GET' || (param && method === 'DELETE'))) {
     let slug
     try { slug = param && decodeURIComponent(param) } catch { fail(400, '路径无效') }
-    return posts(env, slug)
+    if (method === 'DELETE') return deletePost(req, env, slug)
+    return posts(env, slug, Number(url.searchParams.get('offset')))
   }
   if (section === 'publish' && method === 'POST' && !param) return publish(req, env)
   if (section === 'status' && method === 'GET') return status(env, param)

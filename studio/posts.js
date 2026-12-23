@@ -57,10 +57,10 @@ export async function drafts(request, env, id) {
   return json(data)
 }
 
-async function github(env, path, body) {
+async function github(env, path, body, method = body ? 'PUT' : 'GET') {
   if (!env.GITHUB_TOKEN) fail(503, '请先配置 GitHub 仓库凭据')
   const response = await fetch(`https://api.github.com/repos/${env.GITHUB_REPO}/${path}`, {
-    method: body ? 'PUT' : 'GET', redirect: 'manual',
+    method, redirect: 'manual',
     headers: { 'User-Agent': 'trhez-studio', Accept: 'application/vnd.github+json',
       Authorization: `Bearer ${env.GITHUB_TOKEN}`, 'Content-Type': 'application/json' },
     body: body && JSON.stringify(body)
@@ -88,10 +88,31 @@ async function load(env, slug) {
   const source = new TextDecoder().decode(Uint8Array.from(atob(file.content), c => c.charCodeAt(0)))
   return parsePost(source, slug, file.sha)
 }
-export async function posts(env, slug) {
+export async function posts(env, slug, offset = 0) {
   if (slug) return json((await load(env, slug)).post)
-  const files = await github(env, directory + ref(env))
-  return json({ items: files.filter(f => f.type === 'file' && f.name.endsWith('.md')).map(f => ({ slug: f.name.slice(0, -3) })) })
+  if (!Number.isSafeInteger(offset) || offset < 0) fail(400, '分页参数无效')
+  const files = (await github(env, directory + ref(env))).filter(f => f.type === 'file' && f.name.endsWith('.md'))
+  const items = []
+  for (let i = offset; i < Math.min(files.length, offset + 20); i += 4) {
+    items.push(...await Promise.all(files.slice(i, i + 4).map(async file => {
+      const slug = file.name.slice(0, -3)
+      try {
+        const { post } = await load(env, slug)
+        return { slug, title: post.title, date: post.date, sha: post.sha }
+      } catch { return { slug } }
+    })))
+  }
+  return json({ items, next: offset + 20 < files.length ? offset + 20 : null })
+}
+export async function deletePost(request, env, slug) {
+  const { sha, confirm } = await readJson(request)
+  if (confirm !== slug || !shaPattern.test(sha)) fail(400, '请确认要删除的文章')
+  const { post } = await load(env, slug)
+  if (post.sha !== sha) conflict()
+  const result = await github(env, filePath(slug), {
+    message: `删除文章：${slug}`, branch: env.GITHUB_BRANCH, sha
+  }, 'DELETE')
+  return json({ commit: result.commit.sha })
 }
 function encode(source) {
   const bytes = new TextEncoder().encode(source)
@@ -112,7 +133,8 @@ export async function publish(request, env) {
     const row = await env.DB.prepare('SELECT version FROM drafts WHERE id=?').bind(data.id).first()
     if (row?.version !== data.version) conflict()
   }
-  const slug = data.slug || data.id
+  const titleSlug = Array.from(data.title.normalize('NFC').replace(/[^\p{L}\p{N}_-]+/gu, '-').replace(/^[-_]+/, '')).slice(0, 64).join('').replace(/[-_]+$/, '')
+  const slug = data.slug || (titleSlug && !reserved.test(titleSlug) ? titleSlug : `post-${data.id.slice(0, 8)}`)
   const meta = {}
   if (data.sha) {
     const old = await load(env, slug)
