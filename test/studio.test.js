@@ -54,7 +54,8 @@ test('workerd: OAuth + D1 + R2 + GitHub publication + anonymous comments', async
   function call(path, method = 'GET', data, from = origin) {
     const raw = data instanceof Uint8Array
     return mf.dispatchFetch(origin + path, { method, redirect: 'manual', headers: {
-      Origin: from, Cookie: cookie, 'CF-Connecting-IP': '203.0.113.9', 'Content-Type': raw ? 'image/jpeg' : 'application/json'
+      Origin: from, Cookie: cookie, 'CF-Connecting-IP': '203.0.113.9',
+      ...(data === undefined ? {} : { 'Content-Type': raw ? 'image/jpeg' : 'application/json' })
     }, body: raw ? data : JSON.stringify(data) })
   }
   const admin = (path, ...args) => call('/api/admin/' + path, ...args)
@@ -88,7 +89,11 @@ test('workerd: OAuth + D1 + R2 + GitHub publication + anonymous comments', async
   assert.equal((await (await admin('status/' + commit)).json()).state, 'success')
   sha = 'c'.repeat(40)
   assert.equal((await admin('publish', 'POST', { ...saved, ...source })).status, 409)
-  assert.equal((await admin(path + '?version=1', 'DELETE')).status, 200)
+  const cleanup = body => mf.dispatchFetch(origin + '/api/admin/' + path + '?version=1', {
+    method: 'DELETE', headers: { Origin: origin, Cookie: cookie }, body
+  })
+  assert.equal((await cleanup('not JSON')).status, 415)
+  assert.equal((await cleanup(new Uint8Array(0))).status, 200)
   const image = await (await admin('images', 'POST', new Uint8Array([255,216,255,0]))).json()
   assert.equal((await call(new URL(image.url).pathname)).headers.get('content-type'), 'image/jpeg')
   const endpoint = '/api/comments?path=/post/'

@@ -222,7 +222,7 @@ $('publish').onclick = () => run(async () => {
     watch({ ...result, title: post.title })
     if (previous.version) {
       try { await removeDraft(previous) }
-      catch (error) { toast(`已提交，未删除原草稿：${error.message}`) }
+      catch (error) { toast(`文章已提交，无需重复发布。原草稿仍保留：${error.message}`) }
     }
   } catch (error) {
     if (error.status === 409) showConflict('仓库文章或草稿版本已变化，未覆盖。请另存副本后从文章列表读取最新版本，再手动合并。')

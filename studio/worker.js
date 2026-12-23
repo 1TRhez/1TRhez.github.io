@@ -43,8 +43,12 @@ async function route(request, env, url) {
   const user = await requireOwner(request, env)
   const [, section, param] = pathname.match(/^\/api\/admin\/([a-z]+)(?:\/([^/]+))?$/) || []
   if (section === 'images' && method === 'POST' && !param) return upload(await bounded(request, 5 * 1024 ** 2), env, origin)
-  if (request.body && !isJson(request)) fail(415, '需要 JSON 请求')
   const req = await bounded(request, section === 'comments' ? 32768 : 1024 ** 2)
+  // Pages can represent a bodyless DELETE or logout as a zero-byte stream.
+  if (req.body && !isJson(req)) {
+    const bodyless = method === 'DELETE' || (section === 'logout' && method === 'POST')
+    if (!bodyless || (await req.arrayBuffer()).byteLength !== 0) fail(415, '需要 JSON 请求')
+  }
   if (section === 'me' && method === 'GET') return json({ login: user.login })
   if (section === 'logout' && method === 'POST') return logout(env, user.key)
   if (section === 'comments') return comments(req, env)
