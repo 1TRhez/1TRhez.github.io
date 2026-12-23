@@ -23,17 +23,28 @@
       #post-comment .name-warning {color:#c66b31;margin-left:.6em;font-size:.85em}
       #post-comment .reply-context {border-left:3px solid var(--theme-color,#49b1f5);padding-left:.75rem;margin:.5rem 0}
       #post-comment .reply-action {background:transparent;color:var(--theme-color,#17689d);padding:.3rem 0}
-      #post-comment .reader-note { border-top: 1px solid var(--light-grey,#ddd); margin: 1rem 0; padding-top: 1rem }
-      #post-comment .reader-text { white-space: pre-wrap; margin: .5rem 0 }
-      #post-comment .owner-note { border-left: 3px solid var(--theme-color,#49b1f5); padding-left: 1rem; margin: 1rem 0 }
-      #post-comment .owner-note strong { background: #17689d; color: white; font-size: .9em; padding: .1rem .5rem; border-radius: .4rem }
+      #post-comment .thread {border-top:1px solid var(--light-grey,#ddd);margin-top:1rem;padding-top:1rem}
+      #post-comment .reader-note {display:flex;gap:.7rem;align-items:flex-start;margin:.35rem 0 .85rem}
+      #post-comment .reader-copy {flex:1;min-width:0;line-height:1.65}
+      #post-comment .reader-icon {display:grid;place-items:center;border-radius:50%;width:2.35rem;height:2.35rem;flex:none;font-weight:600;color:#fff;font-size:1rem}
+      #post-comment .reader-name {font-size:.94em;font-weight:600}
+      #post-comment .reader-text {white-space:pre-wrap;margin:.2rem 0}
+      #post-comment .owner-tag {display:inline-block;vertical-align:middle;margin-left:.5em;background:#17689d;color:#fff;font-size:12px;line-height:1.45;padding:0 .42em;border-radius:4px}
+      #post-comment .reader-meta {display:flex;align-items:center;gap:.85em;flex-wrap:wrap;font-size:.84em;color:var(--grey,#777)}
+      #post-comment .reader-meta button {font:inherit;padding:.15rem 0}
+      #post-comment .answers {margin-left:clamp(.9rem,5vw,3.05rem)}
+      #post-comment .answers[hidden] {display:none}
+      #post-comment .answers .reader-icon {width:1.65rem;height:1.65rem;font-size:.82rem}
+      #post-comment .answers .reader-text {display:inline;margin-left:.6em}
+      #post-comment .branch {margin-left:.8rem;padding-left:clamp(.55rem,2vw,1.25rem);border-left:1px solid var(--light-grey,#ddd)}
+      #post-comment .mention {color:var(--theme-color,#17689d)}
     </style>
     <div class="comment-head"><div class="comment-headline">留言</div></div>
     <form>
       <div class="reply-context" hidden><span></span> <button class="reply-action" type="button">取消回复</button></div>
       <label>昵称<span class="name-warning" role="status" hidden>就你也想冒充我o.O?</span><input type="text" required maxlength="24" autocomplete="nickname" placeholder="怎么称呼你？"></label>
       <label>留言内容<textarea required maxlength="2000" rows="4" placeholder="写下你的想法…"></textarea></label>
-      <small>无需注册。留言将公开昵称、脱敏 IP 前缀和大致地区。昵称可重名，只有带蓝色「站主」标记的留言和回复来自站主。请勿填写隐私信息。</small>
+      <small>无需注册。留言将公开昵称、脱敏 IP 前缀和大致地区。昵称可重名，请认准「站长」标识。请勿填写隐私信息。</small>
       <div class="send-row"><button type="submit" disabled>发送留言</button><span class="verify-state" role="status"></span><div class="verification"></div></div>
       <div class="send-status" role="status"></div>
     </form>
@@ -82,28 +93,87 @@
     return node
   }
 
-  function render(item) {
+  const records = new Map(), folded = new Set()
+  function render(item, nested = false) {
     const note = element('div', '', 'reader-note')
-    const date = new Date(item.createdAt).toLocaleString('zh-CN')
-    if (item.parentId) note.append(element('small', item.parentName ? `回复 ${item.parentName}：${item.excerpt}` : '原留言已不可见', 'reply-context'))
-    if (item.owner) {
-      note.classList.add('owner-note')
-      note.append(element('strong', '站主'), ' ')
+    const icon = element('span', Array.from(item.name)[0], 'reader-icon')
+    icon.setAttribute('aria-hidden', 'true')
+    icon.style.backgroundColor = `hsl(${item.name.codePointAt(0) * 137 % 360} 34% 40%)`
+    const copy = element('div', '', 'reader-copy')
+    copy.append(element('bdi', item.name, 'reader-name'))
+    if (item.owner) copy.append(element('span', '站长', 'owner-tag'))
+    const text = element('div', '', 'reader-text')
+    if (item.parentId && (nested || !records.has(item.parentId))) {
+      text.append(element('span', item.parentName ? `回复 @${item.parentName}：` : '原留言已不可见 · ', 'mention'))
     }
-    note.append(element('bdi', item.name), element('div', item.body, 'reader-text'),
-      element('small', item.location ? `${date} · ${item.location}` : date))
-    if (item.reply) {
-      const reply = element('div', '', 'owner-note')
-      reply.append(element('strong', '站主'), element('div', item.reply, 'reader-text'))
-      note.append(reply)
-    }
-    if (key) {
+    text.append(item.body)
+    const meta = element('div', '', 'reader-meta')
+    if (item.createdAt) meta.append(element('span', new Date(item.createdAt).toLocaleString('zh-CN', { dateStyle:'short', timeStyle:'short' })))
+    if (item.location) meta.append(element('span', item.location))
+    if (key && item.id) {
       const action = element('button', '回复', 'reply-action')
       action.type = 'button'
       action.onclick = () => replyTo(item)
-      note.append(action)
+      meta.append(action)
     }
-    notes.append(note)
+    copy.append(text, meta)
+    note.append(icon, copy)
+    return note
+  }
+
+  function renderThreads() {
+    const roots = [], byId = new Map()
+    for (const item of [...records.values()].sort((a,b) => a.id - b.id)) {
+      const parent = byId.get(item.parentId)
+      const entry = { item, children: [] }
+      byId.set(item.id, entry)
+      if (!parent) roots.push(entry)
+      else {
+        const group = parent.group || parent
+        entry.group = parent.group || entry
+        group.children.push(entry)
+      }
+      if (item.reply) (entry.group || entry).children.push({ item: {
+        name: '1TRhez', owner: true, body: item.reply, parentName: item.name, parentId: item.id
+      }, children: [] })
+    }
+    const fragment = document.createDocumentFragment()
+    for (const { item, children } of roots.reverse()) {
+      const thread = element('div', '', 'thread')
+      const top = render(item)
+      thread.append(top)
+      if (children.length) {
+        const answers = element('div', '', 'answers')
+        answers.id = `answers-${item.id}`
+        let count = children.length
+        for (const child of children) {
+          answers.append(render(child.item))
+          if (!child.children.length) continue
+          const branch = element('div', '', 'branch')
+          count += child.children.length
+          for (const sub of child.children) branch.append(render(sub.item, true))
+          answers.append(branch)
+        }
+        const toggle = element('button', '', 'reply-action')
+        toggle.type = 'button'
+        toggle.setAttribute('aria-controls', answers.id)
+        function sync() {
+          answers.hidden = folded.has(item.id)
+          toggle.setAttribute('aria-expanded', String(!answers.hidden))
+          toggle.textContent = `${answers.hidden ? '展开' : '收起'} ${count} 条回复 ${answers.hidden ? '⌄' : '⌃'}`
+        }
+        toggle.onclick = () => {
+          if (answers.hidden) folded.delete(item.id)
+          else folded.add(item.id)
+          sync()
+        }
+        sync()
+        top.querySelector('.reader-meta').append(toggle)
+        thread.append(answers)
+      }
+      fragment.append(thread)
+    }
+    notes.replaceChildren(fragment)
   }
 
   function authorize(value) {
@@ -159,8 +229,9 @@
       form.hidden = !siteKey
       form.style.display = siteKey ? '' : 'none'
       key = siteKey
-      if (!before) notes.replaceChildren()
-      items.forEach(render)
+      if (!before) records.clear()
+      for (const item of items) records.set(item.id, item)
+      renderThreads()
       loadStatus.textContent = notes.childElementCount ? '' : '还没有留言，来写第一条吧。'
       before = items.at(-1)?.id
       more.textContent = '加载更多'
