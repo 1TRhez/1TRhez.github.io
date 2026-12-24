@@ -1,0 +1,10 @@
+# 友情链接
+# class_name 分组标题，class_desc 分组说明，link_list 里每位朋友一项：
+# name 显示名，link 主页，avatar 头像（本站图片放 source/img/friends/ 下用 /img/... 引用），descr 一句话简介。
+- class_name: 我的朋友们
+  class_desc: 一些常去串门的小站，欢迎常来逛逛～
+  link_list:
+    - name: Shirone
+      link: https://blog-xiaocaoooo.parallel-sekai.org/
+      avatar: /img/friends/shirone.webp
+      descr: "A Material 3 anime blog"
