@@ -1,0 +1,147 @@
+/* 友链页「如何申请」区
+   参考申请说明卡片的样式，适配本站 Butterfly 的亮色 / 暗色主题与手机。
+   放在站点级 source/css/ 下，靠主题 inject.head 引入。 */
+
+.friend-apply {
+  --fa-accent: #49b1f5;
+  --fa-accent-strong: #2f9ae8;
+  --fa-rule: rgba(31, 45, 61, .12);
+  --fa-note-bg: rgba(73, 177, 245, .075);
+  --fa-note-color: #5f6b7a;
+  --fa-frame-border: rgba(31, 45, 61, .1);
+  --fa-frame-shadow: 0 12px 30px rgba(31, 45, 61, .08);
+  --fa-code-bg: #1c1b29;
+  --fa-code-color: #ecebf5;
+  margin: 2px 0 42px;
+}
+
+[data-theme='dark'] .friend-apply {
+  --fa-accent: #5ab8ff;
+  --fa-accent-strong: #8bcfff;
+  --fa-rule: rgba(255, 255, 255, .14);
+  --fa-note-bg: #242331;
+  --fa-note-color: rgba(255, 255, 255, .6);
+  --fa-frame-border: transparent;
+  --fa-frame-shadow: none;
+  --fa-code-bg: #1b1b27;
+  --fa-code-color: #ecebf5;
+}
+
+/* 标题 + 分隔线 */
+#article-container .friend-apply h2 {
+  position: relative;
+  margin: 0 0 24px;
+  padding: 0 0 18px;
+  border: 0;
+  border-bottom: 1px solid var(--fa-rule);
+  background: none;
+  color: var(--text-highlight-color, #1f2d3d);
+  font-size: clamp(1.65rem, 1.28rem + 1.2vw, 2rem);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: .02em;
+  text-align: left;
+}
+
+#article-container .friend-apply h2::before,
+#article-container .friend-apply h2::after {
+  content: none;
+  display: none;
+}
+
+/* 申请说明 */
+#article-container .friend-apply-lead {
+  margin: 0 0 22px;
+  color: var(--font-color, #4c4948);
+  font-size: 1.02rem;
+  line-height: 1.9;
+  letter-spacing: .01em;
+}
+
+#article-container .friend-apply-lead a {
+  display: inline;
+  padding-bottom: 1px;
+  border-bottom: 1px dashed rgba(73, 177, 245, .55);
+  color: var(--fa-accent);
+  font-weight: 600;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  transition: color .2s ease, border-color .2s ease;
+}
+
+#article-container .friend-apply-lead a:hover {
+  border-bottom-color: currentColor;
+  color: var(--fa-accent-strong);
+  text-decoration: none;
+}
+
+/* 提示框 */
+#article-container .friend-apply-note {
+  position: relative;
+  margin: 0 0 24px;
+  padding: 17px 22px;
+  border: 0;
+  border-left: 4px solid var(--fa-accent);
+  border-radius: 10px;
+  background: var(--fa-note-bg);
+  color: var(--fa-note-color);
+  font-size: 1rem;
+  line-height: 1.95;
+  letter-spacing: .02em;
+  box-shadow: none;
+}
+
+/* 外白框 + 内深色代码块 */
+#article-container .friend-apply-sample {
+  margin: 0;
+  padding: 20px;
+  border: 1px solid var(--fa-frame-border);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: var(--fa-frame-shadow);
+}
+
+#article-container .friend-apply-sample pre {
+  margin: 0;
+  padding: 24px 26px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--fa-code-bg);
+  color: var(--fa-code-color);
+  font-family: "Cascadia Code", "JetBrains Mono", Consolas, Menlo, "PingFang SC", "Microsoft YaHei", monospace !important;
+  font-size: .98rem;
+  line-height: 2.05;
+  letter-spacing: .01em;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow: visible;
+  text-align: left;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05);
+}
+
+#article-container .friend-apply-sample pre code {
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent !important;
+  color: inherit !important;
+  font-family: inherit !important;
+  font-size: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+  white-space: inherit;
+  overflow-wrap: inherit;
+  box-shadow: none;
+}
+
+/* 小屏 */
+@media (max-width: 768px) {
+  .friend-apply { margin-bottom: 34px; }
+  #article-container .friend-apply h2 { margin-bottom: 18px; padding-bottom: 14px; }
+  #article-container .friend-apply-lead { margin-bottom: 18px; font-size: .96rem; line-height: 1.85; }
+  #article-container .friend-apply-note { margin-bottom: 18px; padding: 14px 16px; font-size: .93rem; border-radius: 8px; }
+  #article-container .friend-apply-sample { padding: 12px; border-radius: 11px; }
+  #article-container .friend-apply-sample pre { padding: 16px 12px; border-radius: 8px; font-size: .82rem; line-height: 1.95; letter-spacing: 0; }
+}
