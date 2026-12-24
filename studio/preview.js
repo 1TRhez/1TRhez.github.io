@@ -2,7 +2,10 @@ import { Marked } from 'marked'
 import purify from 'dompurify'
 import cjkStrong from '../cjk-strong.cjs'
 
-const md = new Marked({ extensions: [cjkStrong] })
+// Show GFM tasks without permitting raw form controls in the admin page.
+const md = new Marked({ extensions: [cjkStrong], renderer: {
+  checkbox({ checked }) { return checked ? '☑' : '☐' }
+} })
 const styles = /^(?:color|background-color|border(?:-(?:top|bottom|left|right))?(?:-(?:width|style|color))?|(?:margin|padding)(?:-(?:top|bottom|left|right))?|text-align|font-weight|font-style|text-decoration)$/
 
 export function renderPreview(source) {

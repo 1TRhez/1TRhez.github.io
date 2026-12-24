@@ -3,6 +3,7 @@ import { renderPreview } from '../vendor/preview.js'
 const $ = id => document.getElementById(id)
 const body = $('body')
 let outlineTimer
+let measure
 
 function outline() {
   const menu = $('outline')
@@ -46,14 +47,28 @@ export function headline({ title, body }) {
 
 export function fit() {
   if (!body.offsetWidth) return
-  body.style.height = 'auto'
-  body.style.height = `${body.scrollHeight + 2}px`
+  // Collapsing the live field to measure it clamps the document's scroll
+  // position to the top on long drafts. Older engines need an off-flow copy.
+  if (!window.CSS?.supports('field-sizing', 'content')) {
+    if (!measure) {
+      measure = document.createElement('textarea')
+      measure.className = 'writer-measure'
+      measure.tabIndex = -1
+      measure.setAttribute('aria-hidden', 'true')
+      body.after(measure)
+    }
+    measure.style.width = `${body.clientWidth}px`
+    measure.value = body.value
+    body.style.height = `${measure.scrollHeight + 2}px`
+    body.scrollTop = 0
+  }
   $('count').textContent = `${Array.from(body.value.replace(/\s/g, '')).length} 字`
-  clearTimeout(outlineTimer)
-  outlineTimer = setTimeout(outline, 400)
+  window.clearTimeout(outlineTimer)
+  outlineTimer = window.setTimeout(outline, 400)
 }
 
 export function preview(show, post) {
+  toggleFormats(false)
   const rendered = $('rendered')
   if (show) {
     const title = document.createElement('h1')
@@ -77,16 +92,44 @@ export function preview(show, post) {
   fit()
 }
 
+const formats = [
+  ['underline', '下划线'], ['strike', '删除线'], ['italic', '斜体'],
+  ['task', '☐ 待办'], ['done', '☑ 已完成'], ['ordered', '有序列表'],
+  ['rule', '分隔线'], ['highlight', '高亮'], ['subheading', '三级标题']
+]
+
+function toggleFormats(open) {
+  $('formats').hidden = !open
+  $('moreTools').setAttribute('aria-expanded', String(open))
+}
+
 function format(tool) {
   let start = body.selectionStart
-  const end = body.selectionEnd
+  let end = body.selectionEnd
   const text = body.value.slice(start, end)
-  const prefix = { heading: '## ', quote: '> ', list: '- ' }[tool]
+  const prefix = { heading: '## ', subheading: '### ', quote: '> ', list: '- ', task: '- [ ] ', done: '- [x] ' }[tool]
   let change, selection
-  if (prefix) {
+  if (prefix || tool === 'ordered') {
+    if (text.endsWith('\n')) end--
     start = body.value.slice(0, start).lastIndexOf('\n') + 1
-    change = body.value.slice(start, end).split('\n').map(line => prefix + line).join('\n')
-    selection = [change.length, change.length]
+    const lineEnd = body.value.indexOf('\n', end)
+    const tail = (lineEnd === -1 ? body.value.length : lineEnd) - end
+    end += tail
+    const lines = body.value.slice(start, end).split('\n')
+    change = lines.map((line, index) => {
+      if (tool === 'quote') return prefix + line
+      const marker = prefix || `${index + 1}. `
+      const old = marker.startsWith('#') ? /^#{1,6}\s+/ : /^(?:[-+*]|\d+[.)])\s+(?:\[[ xX]\]\s+)?/
+      return marker + line.replace(old, '')
+    }).join('\n')
+    const caret = Math.max((prefix || '1. ').length, change.length - tail)
+    selection = text ? [0, change.length] : [caret, caret]
+  } else if (tool === 'rule') {
+    // Separate the rule from prose to avoid turning it into a Setext title.
+    const before = body.value.slice(0, start)
+    const gap = !before || before.endsWith('\n\n') ? '' : before.endsWith('\n') ? '\n' : '\n\n'
+    change = gap + '---\n\n' + text
+    selection = [change.length - text.length, change.length]
   } else if (tool === 'link') {
     const url = prompt('粘贴链接地址', 'https://')?.trim()
     if (!url) return
@@ -95,10 +138,15 @@ function format(tool) {
     change = `[${label}](<${url}>)`
     selection = [1, 1 + label.length]
   } else {
-    const fence = tool === 'bold' ? '**' : text.includes('\n') ? '\n```\n' : '`'
-    change = fence + text + fence
-    selection = [fence.length, fence.length + text.length]
+    const code = text.includes('\n') ? '\n```\n' : '`'
+    const [left, right = left] = {
+      bold: ['**'], italic: ['*'], strike: ['~~'], underline: ['<u>', '</u>'],
+      highlight: ['<mark>', '</mark>'], code: [code]
+    }[tool]
+    change = left + text + right
+    selection = [left.length, left.length + text.length]
   }
+  if (body.maxLength > 0 && body.value.length + change.length - (end - start) > body.maxLength) throw new Error('排版后超过正文字数上限')
   body.focus({ preventScroll: true })
   body.setRangeText(change, start, end)
   body.setSelectionRange(start + selection[0], start + selection[1])
@@ -110,14 +158,44 @@ export function setupEditor(getPost, toast) {
     try { preview($('rendered').hidden, getPost()) }
     catch (error) { toast(error.message) }
   }
-  for (const button of document.querySelectorAll('[data-tool]')) {
-    button.onmousedown = event => event.preventDefault()
-    button.onclick = () => {
-      try { format(button.dataset.tool) }
-      catch (error) { toast(error.message) }
-    }
+  for (const [tool, label] of formats) {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.dataset.tool = tool
+    button.textContent = label
+    $('formats').append(button)
   }
-  $('image').onclick = () => $('file').click()
+  $('moreTools').onmousedown = event => event.preventDefault()
+  $('moreTools').onclick = () => toggleFormats($('formats').hidden)
+  document.addEventListener('pointerdown', event => {
+    if (!$('tools').contains(event.target)) toggleFormats(false)
+  })
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !$('formats').hidden) {
+      toggleFormats(false)
+      if ($('tools').contains(document.activeElement)) $('moreTools').focus({ preventScroll: true })
+    }
+  })
+  function apply(tool) {
+    toggleFormats(false)
+    try { format(tool) }
+    catch (error) { toast(error.message) }
+  }
+  body.addEventListener('keydown', event => {
+    if (event.isComposing || event.altKey || !(event.ctrlKey || event.metaKey)) return
+    const key = event.key.toLowerCase()
+    const tool = event.shiftKey ? key === 'x' && 'strike' : { b: 'bold', i: 'italic', u: 'underline' }[key]
+    if (tool) {
+      event.preventDefault()
+      apply(tool)
+    }
+  })
+  for (const button of document.querySelectorAll('[data-tool]')) {
+    button.title = button.getAttribute('aria-label') || button.textContent
+    button.onmousedown = event => event.preventDefault()
+    button.onclick = () => apply(button.dataset.tool)
+  }
+  $('image').onclick = () => { toggleFormats(false); $('file').click() }
   $('outline').onchange = jump
   body.addEventListener('input', fit)
   window.addEventListener('resize', fit)

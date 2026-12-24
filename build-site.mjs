@@ -46,17 +46,22 @@ for (const entry of readdirSync(generated, { recursive: true, withFileTypes: tru
   }
   const target = join(dist, path)
   mkdirSync(dirname(target), { recursive: true })
-  if (!/^\d{4}\/\d{2}\/\d{2}\/[^/]+\/index\.html$/.test(path)) {
+  const post = /^\d{4}\/\d{2}\/\d{2}\/[^/]+\/index\.html$/.test(path)
+  const feed = /^(?:page\/\d+\/)?index\.html$/.test(path)
+  if (!post && !feed && path !== 'about/index.html') {
     copyFileSync(source, target)
     continue
   }
   // Keep the original Butterfly markup/scripts byte-for-byte outside the insertion.
   const page = readFileSync(source, 'utf8')
   const end = page.lastIndexOf('</body>')
-  if (end < 0 || !page.includes('id="post"')) throw new Error(`文章模板不完整：${path}`)
-  const tag = api ? `<script defer src="/comments.js" data-api="${api}"></script>` : ''
+  if (end < 0 || (post && !page.includes('id="post"'))) throw new Error(`页面模板不完整：${path}`)
+  const script = name => `<script defer src="/${name}.js" data-api="${api}"></script>`
+  let tag = feed ? script('js/feed') : ''
+  if (api && post) tag += script('js/article-views')
+  if (api && !feed) tag += script('comments')
   writeFileSync(target, page.slice(0, end) + tag + page.slice(end))
-  posts++
+  if (post) posts++
 }
 if (!posts) throw new Error('未生成任何文章，请检查 Hexo permalink 和源稿')
 if (api) copyFileSync(join(root, 'comments.js'), join(dist, 'comments.js'))

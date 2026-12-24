@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { DatabaseSync } from 'node:sqlite'
 import { readFileSync } from 'node:fs'
+import { JSDOM } from 'jsdom'
 import { comments } from '../studio/comments.js'
 
 const migration = readFileSync(new URL('../studio/migrations/0002_comments.sql', import.meta.url), 'utf8')
@@ -202,6 +203,47 @@ test('records readable browser and device labels without storing the raw User-Ag
   assert.equal(first.device, 'Android 14')
 })
 
+test('anonymous questions share verification and cooldown but never expose visitor metadata or unanswered posts', async t => {
+  const { post, call, db } = fixture(t)
+  const path = '/about/questions/'
+  const wall = '/api/comments?path=' + path
+  const queue = admin + '?questions=1'
+  const ask = { path, question: true, body: '想问问', name: undefined }
+  assert.equal((await post({ ...ask, token: '' })).code, 403)
+  assert.equal((await post({ ...ask, parentId: 1 })).code, 400)
+  assert.equal((await post({ ...ask, path: '/about/' })).code, 400)
+  assert.equal((await post({ path })).code, 400)
+  assert.equal((await call(admin, 'POST', { path, body: 'not a question' })).code, 400)
+  assert.deepEqual(await post({ ...ask, path: path + 'index.html', name: '绝不保存', recallKey: 'a'.repeat(64),
+    reply: '伪造', status: 'approved', owner: true }), { code: 201, status: 'pending' })
+  const row = db.prepare('SELECT * FROM comments').get()
+  assert.equal(row.ip_hash.length, 44)
+  assert.equal(row.recall_hash, null)
+  assert.equal(row.name, '匿名')
+  for (const field of ['ip', 'browser', 'device', 'location', 'reply']) assert.equal(row[field], '')
+  assert.equal((await post({ path: '/about/' })).code, 429)
+  assert.equal((await post({ path: '/about/' }, '192.0.2.2')).status, 'approved')
+  db.prepare(`INSERT INTO comments(path, name, body, created_ms, location, ip_hash, status, reply)
+    VALUES (?, '访客', '旧留言', 1, '', '', 'approved', '旧回复')`).run(path)
+  const pending = (await call(queue)).items
+  const shared = { id: 1, question: true, path, body: ask.body, reply: '' }
+  assert.deepEqual(pending, [{ ...shared, status: 'pending', createdAt: new Date(row.created_ms).toISOString() }])
+  assert.deepEqual((await call(queue + '&status=pending')).items, pending)
+  assert.deepEqual((await call(admin + '?questions=0&status=pending')).items, [])
+  assert.deepEqual((await call(wall + '&status=pending&questions=1')).items, [])
+  const patch = data => call(admin + '/1', 'PATCH', data)
+  assert.equal((await patch({ status: 'approved' })).code, 409)
+  assert.equal((await patch({ reply: ' 回答 ' })).code, 200)
+  assert.deepEqual((await call(wall)).items, [{ ...shared, reply: '回答' }])
+  assert.deepEqual((await call('/api/comments?path=/about/')).items.map(i => i.id), [2])
+  assert.equal((await patch({ status: 'spam' })).code, 200)
+  assert.deepEqual((await call(wall)).items, [])
+  assert.equal((await patch({ status: 'approved' })).code, 200)
+  assert.equal((await patch({ reply: ' ' })).code, 200)
+  assert.deepEqual((await call(queue)).items, pending)
+  assert.deepEqual((await call(wall)).items, [])
+})
+
 test('canonical IPv6, mapped IPv4, simultaneous cooldown and hourly cap', async t => {
   const { db, call, post } = fixture(t)
   const responses = await Promise.all([post({}, '2001:db8::1'), post({}, '2001:0db8:0:0:0:0:0:1')])
@@ -249,4 +291,66 @@ test('plain-text moderation heuristics and 30-item descending cursor pages', asy
     const next = (await call(url + '&before=' + first.at(-1).id)).items
     assert.deepEqual(next.map(item => item.id), [3])
   }
+})
+
+for (const cap of [false, true]) test(`About keeps anonymous questions separate from comments (${cap ? 'Cap' : 'Turnstile'})`, async t => {
+  const { window } = new JSDOM('<div id="about-discussion"></div>', { url: 'https://blog.example/about/' })
+  const { document, location } = window
+  Object.defineProperty(document, 'currentScript', { value: { dataset: { api: 'https://api.example' } } })
+  Object.assign(globalThis, { document, window, location })
+  t.after(() => {
+    window.close()
+    for (const key of ['document', 'window', 'location']) delete globalThis[key]
+  })
+  const path = '/about/questions/'
+  const sent = []
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    if (init.method === 'POST') {
+      sent.push(JSON.parse(init.body))
+      return Response.json({ status: 'pending' }, { status: 201 })
+    }
+    if (url.searchParams.get('path') === path) return Response.json({ cap, siteKey: 'test', questions: true, items: [
+      { id: 5, question: true, body: '未回答', reply: '' },
+      { id: 4, question: true, body: '<img src=x>', reply: '回答一', location: '不展示' },
+      { id: 3, question: true, body: '第二问', reply: '回答二' },
+      { id: 2, name: '旧留言', body: '不展示', reply: '已回复' }
+    ] })
+    return Response.json({ cap, siteKey: 'test', items: [{ id: 1, name: '读者', body: '普通留言' }] })
+  })
+  window.turnstile = {
+    render(slot, options) { options.callback(slot.closest('.question-box') ? 'ask' : 'comment'); return 'widget' },
+    reset() {}
+  }
+  const scripts = []
+  t.mock.method(document.head, 'append', script => {
+    scripts.push(script.src)
+    script.onload()
+  })
+  if (cap) window.customElements.define('cap-widget', class extends window.HTMLElement { reset() {} })
+  await import('../comments.js?about=' + cap)
+  await new Promise(setImmediate)
+  const [questions, ordinary] = document.querySelectorAll('#about-discussion .about-panel')
+  assert.equal(questions.querySelectorAll('.question-card').length, 2)
+  assert.match(questions.textContent, /<img src=x>/)
+  assert.doesNotMatch(questions.textContent, /普通留言|不展示|未回答/)
+  assert.equal(questions.querySelector('img,input'), null)
+  assert.match(ordinary.textContent, /普通留言/)
+  ordinary.querySelector('input').value = '读者昵称'
+  for (const panel of [questions, ordinary]) {
+    const body = panel.querySelector('textarea')
+    body.value = panel === questions ? '我想提问' : '想留言'
+    body.dispatchEvent(new window.Event('input'))
+  }
+  await new Promise(setImmediate)
+  if (cap) {
+    assert.equal(scripts.filter(src => src.endsWith('/cap.min.js')).length, 1)
+    assert.ok(ordinary.querySelector('#comment-cap'))
+    questions.querySelector('cap-widget').dispatchEvent(new window.CustomEvent('solve', { detail: { token: 'ask' } }))
+  }
+  questions.querySelector('button[type=submit]').click()
+  await new Promise(setImmediate)
+  assert.deepEqual(sent, [{ path, question: true, body: '我想提问', token: cap ? 'cap:ask' : 'ask' }])
+  assert.match(questions.textContent, /问题已送达/)
+  assert.equal(ordinary.querySelector('textarea').value, '想留言')
+  assert.equal(ordinary.querySelector('button[type=submit]').disabled, false)
 })

@@ -1,9 +1,11 @@
 import { auth, logout, requireOwner } from './auth.js'
 import { cap } from './cap.js'
-const publicRoute = path => ['/api/comments', '/api/cap/challenge', '/api/cap/redeem'].includes(path)
+import { views } from './views.js'
 import { comments } from './comments.js'
 import { bounded, fail, HttpError, json } from './http.js'
 import { deletePost, drafts, posts, publish, status } from './posts.js'
+
+const publicRoute = path => ['/api/views', '/api/comments', '/api/cap/challenge', '/api/cap/redeem'].includes(path)
 
 async function upload(request, env, origin) {
   const bytes = new Uint8Array(await request.arrayBuffer())
@@ -45,6 +47,10 @@ async function route(request, env, url) {
   if (publicRoute(pathname)) {
     if (!from || from !== env.BLOG_ORIGIN) fail(403, '来源不允许')
     if (method === 'OPTIONS') return new Response(null, { status: 204 })
+    if (pathname === '/api/views') {
+      if (method === 'POST' && !isJson(request)) fail(415, '需要 JSON 请求')
+      return views(await bounded(request, 4096), env)
+    }
     if (pathname !== '/api/comments') return cap(await bounded(request, 131072), env, pathname)
     if (method === 'POST' && !isJson(request)) fail(415, '需要 JSON 请求')
     return comments(await bounded(request, 32768), env)

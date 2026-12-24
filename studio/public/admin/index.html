@@ -11,6 +11,7 @@
   <link rel="apple-touch-icon" href="/admin/icon-192.png">
   <link rel="icon" href="/admin/icon-192.png">
   <link rel="stylesheet" href="/admin/studio.css">
+  <link rel="stylesheet" href="/admin/writer.css">
   <script defer src="/vendor/markdown-it.min.js"></script>
   <script type="module" src="/admin/studio.js"></script>
 </head>
@@ -31,6 +32,7 @@
       <button data-page="drafts">草稿</button>
       <button data-page="posts">文章</button>
       <button data-page="comments">留言</button>
+      <button data-page="questions">问答</button>
       <button id="new">＋ 新建</button>
     </nav>
     <aside id="build" hidden aria-live="polite"></aside>
@@ -54,7 +56,7 @@
         <div id="fields">
           <input id="title" aria-label="文章标题" placeholder="标题，留空取正文首行" autocomplete="off" maxlength="150">
           <details id="meta">
-            <summary>发布日期、标签、分类与摘要<span id="dayHint"></span></summary>
+            <summary>发布日期、置顶、标签、分类与摘要<span id="dayHint"></span><span id="stickyHint"></span></summary>
             <div id="dayPicker">
               <label>发布日期（北京时间，留空按发布时刻）
                 <input type="date" id="publishDay" min="1000-01-01">
@@ -62,7 +64,14 @@
               <button type="button" id="clearDay" hidden>恢复为发布当天</button>
             </div>
             <p id="fixedDay" hidden></p>
-            <label>标签<input id="tags" placeholder="用逗号分隔"></label>
+            <div class="row pin-row">
+              <label class="grow">首页置顶权重（正整数，越大越靠前）
+                <input id="sticky" inputmode="numeric" placeholder="不置顶">
+              </label>
+              <button type="button" id="unpin" hidden>取消置顶</button>
+            </div>
+            <label>标签（点选已有标签，或输入新标签）<input id="tags" placeholder="多个标签用逗号分隔"></label>
+            <div id="tagChoices" role="group" aria-label="已有标签"></div>
             <label>分类<input id="categories" placeholder="用逗号分隔"></label>
             <label>摘要<textarea id="description" rows="2" maxlength="500" placeholder="可选"></textarea></label>
           </details>
@@ -74,10 +83,12 @@
         <button data-tool="heading" aria-label="二级标题">H₂</button>
         <button data-tool="bold" aria-label="粗体"><b>B</b></button>
         <button data-tool="quote" aria-label="引用">❝</button>
-        <button data-tool="list" aria-label="列表">☷</button>
+        <button data-tool="list" aria-label="无序列表">☷</button>
         <button data-tool="code" aria-label="代码">&lt;/&gt;</button>
         <button data-tool="link" aria-label="链接"><svg viewBox="0 0 24 24"><path d="M10 7l2-2a5 5 0 0 1 7 7l-2 2m-3 3-2 2a5 5 0 0 1-7-7l2-2m1 6 8-8"/></svg></button>
         <button id="image" aria-label="上传图片"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="9" r="1.4"/><path d="M4 18l5-5 3 3 4-5 5 6"/></svg></button>
+        <button id="moreTools" type="button" aria-expanded="false" aria-controls="formats">更多</button>
+        <div id="formats" hidden></div>
         <input hidden type="file" accept="image/*" id="file">
       </div>
     </section>

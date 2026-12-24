@@ -1,10 +1,28 @@
 mixin indexPostUI()
   - const indexLayout = theme.index_layout
   - const masonryLayoutClass = [6, 7].includes(indexLayout) ? 'masonry' : ''
+  - const homeFeed = globalPageType === 'home'
   #recent-posts.recent-posts.nc(class=masonryLayoutClass)
+    if homeFeed
+      .feed-tools(hidden role='group' aria-label='浏览文章' data-page=page.current data-total=page.total data-size=config.index_generator.per_page)
+        label
+          i.fas.fa-sort-amount-down(aria-hidden='true')
+          select#feed-order(aria-label='文章排序')
+            option(value='new') 最新发布
+            option(value='old') 最早发布
+            option(value='hot' disabled) 热度优先
+            option(value='tag') 标签顺序
+        label
+          i.fas.fa-tags(aria-hidden='true')
+          select#feed-tag(aria-label='按标签筛选')
+            option(value='') 全部标签
+            each tag in site.tags.sort('name').data
+              if tag.length
+                option(value=tag.name)= tag.name
+        span#feed-status(role='status')
     .recent-post-items
       each article, index in page.posts.data
-        .recent-post-item
+        .recent-post-item(data-path=homeFeed ? url_for(article.path) : null data-date=homeFeed ? article.date.valueOf() : null data-sticky=homeFeed && article.sticky > 0 ? article.sticky : null)
           - const link = article.link || article.path
           - const title = article.title || _p('no_title')
           - const leftOrRight = indexLayout === 3 ? (index % 2 === 0 ? 'left' : 'right') : (indexLayout === 2 ? 'right' : '')
@@ -15,7 +33,7 @@ mixin indexPostUI()
             .post_cover(class=leftOrRight)
               a(href=url_for(link) title=title)
                 if article.cover_type === 'img'
-                  img.post-bg(src=url_for(postCover) onerror=`this.onerror=null;this.src='${url_for(theme.error_img.post_page)}'` alt=title)
+                  img.post-bg(src=url_for(postCover) loading=homeFeed ? 'lazy' : null onerror=`this.onerror=null;this.src='${url_for(theme.error_img.post_page)}'` alt=title)
                 else
                   div.post-bg(style=`background: ${postCover}`)
           .recent-post-info(class=noCover)
@@ -50,7 +68,7 @@ mixin indexPostUI()
                     a(href=url_for(item.path)).article-meta__categories #[=item.name]
                     if index < article.categories.data.length - 1
                       i.fas.fa-angle-right.article-meta-link
-              if theme.post_meta.page.tags && article.tags.length > 0
+              if (homeFeed || theme.post_meta.page.tags) && article.tags.length > 0
                 span.article-meta.tags
                   span.article-meta-separator |
                   each item, index in article.tags.data
@@ -58,6 +76,11 @@ mixin indexPostUI()
                     a(href=url_for(item.path)).article-meta__tags #[=item.name]
                     if index < article.tags.data.length - 1
                       span.article-meta-link #[='•']
+              if homeFeed
+                span.article-meta.feed-views(hidden)
+                  span.article-meta-separator |
+                  i.far.fa-eye(aria-hidden='true')
+                  span.feed-count
 
               mixin countBlockInIndex
                 - needLoadCountJs = true
@@ -117,3 +140,5 @@ mixin indexPostUI()
             .recent-post-item.ads-wrap!= theme.ad.index
 
     include ../pagination.pug
+    if homeFeed
+      button#feed-more(type='button' hidden) 加载更多

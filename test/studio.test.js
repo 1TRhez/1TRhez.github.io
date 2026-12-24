@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { build } from 'esbuild'
+import { JSDOM } from 'jsdom'
 import { options } from '../studio/bundle.js'
 import { Miniflare, Response, convertV4MiniflareOptions } from 'miniflare'
 import { parsePost, renderPost } from '../studio/posts.js'
@@ -15,9 +16,93 @@ test('existing Markdown preserves front matter, formulas and Chinese paths', () 
     const copy = parsePost(renderPost(meta, post, post.date), post.slug, post.sha)
     assert.equal(copy.meta.date, meta.date)
     assert.equal(copy.meta.mathjax, meta.mathjax)
+    assert.equal(copy.meta.sticky, meta.sticky)
     assert.equal(copy.post.body.trim(), post.body.trim())
     assert.deepEqual(copy.post.categories, post.categories)
   }
+})
+
+async function adminWindow(t, fetch) {
+  const { window } = new JSDOM(readFileSync('studio/public/admin/index.html', 'utf8'), {
+    url: origin + '/admin/', runScripts: 'outside-only'
+  })
+  t.after(() => window.close())
+  window.scrollTo = () => {}
+  window.fetch = (path, options) => path === '/api/admin/me' ? Response.json({ login: 'writer' }) : fetch(path, options)
+  const bundle = await build({ entryPoints: ['studio/public/admin/studio.js'], bundle: true, write: false,
+    plugins: [{ name: 'mock-writer', setup(builder) {
+      builder.onLoad({ filter: /writer\.js$/ }, () => ({
+        contents: 'export const setupEditor = () => {}, preview = setupEditor, fit = setupEditor, headline = setupEditor, compress = setupEditor'
+      }))
+    } }]
+  })
+  const tick = () => new Promise(resolve => setImmediate(resolve))
+  window.eval(bundle.outputFiles[0].text)
+  await tick()
+  return { window, tick, $: id => window.document.getElementById(id) }
+}
+
+test('anonymous inbox keeps local replies across tabs and publishes only on confirmation', async t => {
+  const item = { id: 2, question: true, body: '<b>提问</b>', createdAt: '2026-01-01T00:00:00Z', reply: '', status: 'pending' }
+  const { window, $, tick } = await adminWindow(t, async (path, options) => {
+    if (path === '/api/admin/comments/2' && options.method === 'PATCH') {
+      item.reply = JSON.parse(options.body).reply
+      item.status = 'approved'
+      return Response.json({ id: 2 })
+    }
+    return Response.json({ items: path === `/api/admin/comments?status=${item.status}&questions=1` ? [item] : [] })
+  })
+  const click = async selector => { window.document.querySelector(selector).click(); await tick() }
+  await click('[data-page=questions]')
+  assert.equal($('items').querySelector('p').textContent, item.body)
+  const input = $('items').querySelector('textarea')
+  input.value = '第一行\n第二行'
+  input.dispatchEvent(new window.Event('input'))
+  await click('[data-page=comments]')
+  assert.equal($('items').querySelector('textarea'), null)
+  await click('[data-page=questions]')
+  assert.equal($('items').querySelector('textarea').value, input.value)
+  window.confirm = () => false
+  await click('.question button.primary')
+  assert.equal(item.reply, '')
+  window.confirm = () => true
+  await click('.question button.primary')
+  assert.equal(item.reply, input.value)
+  assert.equal($('items').querySelector('textarea'), null)
+  await click('[data-status=approved]')
+  assert.equal($('items').querySelector('textarea').value, item.reply)
+})
+
+test('editor combines existing tags across pages with typed tags, saves and clears pin', async t => {
+  const saves = []
+  const { window, $, tick } = await adminWindow(t, async (path, options) => {
+    if (path === '/api/admin/posts') return Response.json({ items: [{ tags: ['甲'] }], next: 20 })
+    if (path === '/api/admin/posts?offset=20') return Response.json({ items: [{ tags: ['甲', '乙'] }] })
+    assert.match(path, /^\/api\/admin\/drafts\//)
+    const data = JSON.parse(options.body)
+    saves.push(data)
+    return Response.json({ ...data, version: data.version + 1 })
+  })
+  $('meta').open = true
+  await $('meta').ontoggle()
+  const tags = $('tagChoices').querySelectorAll('button')
+  assert.equal(tags.length, 2)
+  $('tags').value = '新标签，甲'
+  $('tags').dispatchEvent(new window.Event('input', { bubbles: true }))
+  const choice = name => [...tags].find(node => node.textContent === name)
+  assert.equal(choice('甲').getAttribute('aria-pressed'), 'true')
+  choice('甲').click()
+  choice('乙').click()
+  $('sticky').value = '3'
+  $('sticky').dispatchEvent(new window.Event('input', { bubbles: true }))
+  $('save').click()
+  await tick()
+  assert.deepEqual(saves[0].tags, ['新标签', '乙'])
+  assert.equal(saves[0].sticky, 3)
+  $('unpin').click()
+  $('save').click()
+  await tick()
+  assert.equal(saves[1].sticky, null)
 })
 
 for (const storage of ['D1', 'R2']) test(`workerd: OAuth + ${storage} photos + GitHub publication + anonymous comments`, async t => {
@@ -86,7 +171,11 @@ for (const storage of ['D1', 'R2']) test(`workerd: OAuth + ${storage} photos + G
   const id = crypto.randomUUID(), path = 'drafts/' + id
   const draft = { id, title: '你好: #1', body: '**中文**', tags: ['测试'], categories: [], description: '', version: 0 }
   const publishDay = storage === 'D1' ? '2024-02-29' : ''
-  const saved = await (await admin(path, 'PUT', { ...draft, publishDay })).json()
+  for (const sticky of [0, -1, 1.5, true, '2', Number.MAX_SAFE_INTEGER + 1]) {
+    assert.equal((await admin(path, 'PUT', { ...draft, sticky })).status, 400)
+  }
+  const saved = await (await admin(path, 'PUT', { ...draft, publishDay, sticky: 3 })).json()
+  assert.equal(saved.sticky, 3)
   assert.equal(saved.publishDay, publishDay)
   assert.equal(saved.version, 1, JSON.stringify(saved))
   assert.equal((await admin(path, 'PUT', draft)).status, 409)
@@ -105,13 +194,20 @@ for (const storage of ['D1', 'R2']) test(`workerd: OAuth + ${storage} photos + G
     assert.ok(timestamp >= start - 1000 && timestamp <= Date.now())
   }
   assert.equal(result.slug, '你好-1')
-  assert.equal((await (await admin('posts')).json()).items[0].title, draft.title)
+  const listed = (await (await admin('posts')).json()).items[0]
+  assert.equal(listed.title, draft.title)
+  assert.deepEqual(listed.tags, draft.tags)
+  assert.equal(listed.sticky, 3)
   const source = await (await admin('posts/' + result.slug)).json()
+  assert.equal(source.sticky, 3)
   assert.equal(source.body.trim(), draft.body)
   assert.equal(source.title, draft.title)
   assert.equal(source.date, result.date)
-  const update = await (await admin('publish', 'POST', { ...saved, ...source, publishDay: '2000-01-01' })).json()
+  const update = await (await admin('publish', 'POST', { ...saved, ...source, sticky: undefined, publishDay: '2000-01-01' })).json()
   assert.equal(update.date, result.date)
+  assert.equal((await (await admin('posts/' + result.slug)).json()).sticky, 3)
+  assert.equal((await admin('publish', 'POST', { ...saved, ...source, sticky: null })).status, 200)
+  assert.doesNotMatch(Buffer.from(content, 'base64').toString(), /^sticky:/m)
   assert.equal((await (await admin('status/' + commit)).json()).state, 'success')
   sha = 'c'.repeat(40)
   assert.equal((await admin('publish', 'POST', { ...saved, ...source })).status, 409)

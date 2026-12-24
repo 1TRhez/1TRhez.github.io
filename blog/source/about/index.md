@@ -22,3 +22,5 @@ Welcome Everyone！想和我认识或聊天的话，博客侧栏展示的平台�
 ---
 
 > 名不显时心不朽，再挑灯火看文章。
+
+<div id="about-discussion"></div>

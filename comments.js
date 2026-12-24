@@ -1,7 +1,8 @@
 // Load as a deferred classic script, with data-api set to the Worker origin.
 ;(() => {
   const api = document.currentScript?.dataset.api
-  const post = document.getElementById('post')
+  const about = /^\/about(?:\/index\.html|\/)?$/.test(location.pathname) && document.getElementById('about-discussion')
+  const post = about || document.getElementById('post')
   if (!post || !api || document.getElementById('post-comment')) return
   const endpoint = new URL('/api/comments', api)
   const path = location.pathname
@@ -41,6 +42,21 @@
       #post-comment .answers .reader-text {display:inline;margin-left:.6em}
       #post-comment .branch {margin-left:.8rem;padding-left:clamp(.55rem,2vw,1.25rem);border-left:1px solid var(--light-grey,#ddd)}
       #post-comment .mention {color:var(--theme-color,#17689d)}
+      #about-discussion #post-comment {border:0;padding:0}
+      #post-comment .about-panel {padding:clamp(.8rem,3vw,1.5rem);border:1px solid var(--light-grey,#ddd);border-radius:1rem;background:var(--card-bg,#fff);min-width:0;box-shadow:0 5px 18px #1634560a}
+      #post-comment .question-box {margin-bottom:1.5rem;background:linear-gradient(135deg,rgba(73,177,245,.1),transparent 60%),var(--card-bg,#fff)}
+      #post-comment .question-heading {display:flex;align-items:center;gap:.5rem;margin:1.25rem 0 .75rem}
+      #post-comment .question-heading strong {margin-right:auto;font-size:1.1em}
+      #post-comment .question-heading button {padding:.35rem .75rem}
+      #post-comment .question-wall {display:flex;gap:1rem;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-color:var(--theme-color,#49b1f5) transparent;padding-bottom:.6rem}
+      #post-comment .question-card {box-sizing:border-box;flex:0 0 min(86%,22rem);min-width:0;scroll-snap-align:start;padding:1rem;border:1px solid var(--light-grey,#ddd);border-radius:.9rem;background:rgba(73,177,245,.07);line-height:1.7;max-height:24rem;overflow:auto}
+      #post-comment .question-card b {color:#17689d}
+      [data-theme='dark'] #post-comment .question-card b {color:#80ceff}
+      #post-comment .question-card div {white-space:pre-wrap;overflow-wrap:anywhere}
+      #post-comment .question-card div + b {display:block;margin-top:.75rem}
+      #post-comment .question-box [hidden] {display:none}
+      #post-comment .question-box cap-widget {max-width:100%;--cap-widget-width:min(100%, 230px)}
+      @media (prefers-reduced-motion:no-preference) { #post-comment .question-wall {scroll-behavior:smooth} }
     </style>
     <div class="comment-head"><div class="comment-headline">留言</div></div>
     <form>
@@ -67,6 +83,7 @@
   const more = find('.more-notes')
   const context = find('.reply-context')
   const badge = find('.verify-state')
+  const challenge = find('.verification')
   let parentId = null, key, started = false
   function replyTo(item) {
     if (sending) return
@@ -263,31 +280,40 @@
     refreshRecall()
   }
 
-  async function mountCap() {
-    const asset = file => new URL('/vendor/' + file, api).href
-    const loadScript = file => new Promise((resolve, reject) => {
+  const scripts = new Map()
+  function loadScript(src) {
+    if (!scripts.has(src)) scripts.set(src, new Promise((resolve, reject) => {
       const script = document.createElement('script')
-      script.src = asset(file)
+      script.src = src
       script.onload = resolve
       script.onerror = reject
       document.head.append(script)
-    })
+    }))
+    return scripts.get(src)
+  }
+  const asset = file => new URL('/vendor/' + file, api).href
+  async function capWidget() {
+    window.CAP_CUSTOM_WASM_URL = asset('wasm-hashes.min.js')
+    await loadScript(asset('cap.min.js'))
+    const widget = document.createElement('cap-widget')
+    widget.style.cssText = '--cap-border-radius:14px;--cap-color:var(--font-color,#263747);--cap-background:var(--card-bg,#fff);--cap-spinner-color:var(--theme-color,#49b1f5)'
+    widget.setAttribute('data-cap-api-endpoint', new URL('/api/cap/', api).href)
+    for (const [key, value] of Object.entries({ 'initial-state':'人机验证', 'verifying-label':'正在验证…', 'solved-label':'验证通过', 'error-label':'验证失败', 'retry-label':'重试', 'slow-label':'请稍候…' })) {
+      widget.setAttribute('data-cap-i18n-' + key, value)
+    }
+    return widget
+  }
+  async function mountCap() {
     try {
-      window.CAP_CUSTOM_WASM_URL = asset('wasm-hashes.min.js')
-      await loadScript('cap.min.js')
-      const widget = document.createElement('cap-widget')
+      const widget = await capWidget()
       widget.id = 'comment-cap'
-      widget.style.cssText = 'display:none;--cap-border-radius:14px;--cap-color:var(--font-color,#263747);--cap-background:var(--card-bg,#fff);--cap-spinner-color:var(--theme-color,#49b1f5)'
-      widget.setAttribute('data-cap-api-endpoint', new URL('/api/cap/', api).href)
-      for (const [key, value] of Object.entries({ 'initial-state':'人机验证', 'verifying-label':'正在验证…', 'solved-label':'验证通过', 'error-label':'验证失败', 'retry-label':'重试', 'slow-label':'请稍候…' })) {
-        widget.setAttribute('data-cap-i18n-' + key, value)
-      }
+      widget.style.display = 'none'
       widget.addEventListener('error', () => {
         status.textContent = '验证未完成，请重试。'
         submit.disabled = false
       })
       widget.addEventListener('solve', () => { submit.disabled = false })
-      find('.verification').append(widget)
+      challenge.append(widget)
       submit.dataset.capFloating = '#comment-cap'
       submit.addEventListener('click', event => {
         if (sending || withdrawing || !form.reportValidity() || !body.value.trim() || !name.value.trim()) {
@@ -301,7 +327,7 @@
           submit.disabled = true
         }
       }, true)
-      await loadScript('cap-floating.min.js')
+      await loadScript(asset('cap-floating.min.js'))
       submit.disabled = false
     } catch {
       status.textContent = '验证组件加载失败，请刷新页面重试。'
@@ -323,20 +349,17 @@
     if (!sitekey) return failed()
     const mount = () => {
       try {
-        widgetId = window.turnstile.render(find('.verification'), {
-          sitekey, action: 'comment', size: 'normal', appearance: 'interaction-only', callback: authorize,
+        widgetId = window.turnstile.render(challenge, {
+          sitekey, action: 'comment', size: about ? 'compact' : 'normal', appearance: 'interaction-only', callback: authorize,
           'before-interactive-callback': () => { badge.textContent = '' },
           'expired-callback': () => authorize(''), 'error-callback': failed
         })
       } catch { failed() }
     }
     if (window.turnstile) return mount()
-    const script = document.createElement('script')
-    script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
-    script.onload = mount
-    script.onerror = failed
-    document.head.append(script)
+    loadScript(turnstileURL).then(mount, failed)
   }
+  const turnstileURL = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
 
   async function call(url, options) {
     const response = await fetch(url, { credentials: 'omit', cache: 'no-store',
@@ -356,7 +379,10 @@
     try {
       const { items, siteKey, cap } = await call(url)
       if (id !== loadId) return
-      if (!cap && !siteKey && !items.length && !before) return
+      if (!cap && !siteKey && !items.length && !before) {
+        loadStatus.textContent = '留言暂未开放。'
+        return
+      }
       if (!root.isConnected) post.append(root)
       key = cap ? 'cap' : siteKey
       form.hidden = !key
@@ -412,7 +438,7 @@
         token = ''
         delete submit.dataset.capToken
         delete submit.dataset.capProgress
-        find('cap-widget').reset()
+        challenge.querySelector('cap-widget').reset()
         submit.disabled = false
       } else if (!body.value && widgetId !== undefined) {
         authorize('')
@@ -425,6 +451,140 @@
         window.turnstile.reset(widgetId)
       }
     }
+  }
+  function mountQuestions() {
+    const path = '/about/questions/'
+    const panel = element('section', '', 'about-panel question-box')
+    panel.setAttribute('aria-label', '匿名问答')
+    panel.innerHTML = `
+      <div class="comment-head"><div class="comment-headline">匿名提问</div></div>
+      <form hidden>
+        <label>想问我什么？<textarea required maxlength="2000" rows="3" placeholder="关于摄影、骑行，或是别的什么…"></textarea></label>
+        <small>不用留名。站长回答后，问题和回答才会一起公开。请勿写入个人信息。</small>
+        <div class="send-row"><button type="submit" disabled>匿名提问</button><div class="verification"></div></div>
+        <div role="status"></div>
+      </form>
+      <div class="question-heading"><strong>问答墙</strong>
+        <button type="button" aria-label="上一条问答" hidden>←</button>
+        <button type="button" aria-label="下一条问答" hidden>→</button>
+      </div>
+      <div class="question-wall" role="region" aria-label="已回答的问题，可横向滚动" tabindex="0" hidden></div>
+      <div class="wall-status" role="status"></div>
+      <button class="more-questions" type="button" hidden>加载更多问答</button>`
+    const form = panel.querySelector('form')
+    const body = form.querySelector('textarea')
+    const submit = form.querySelector('button')
+    const slot = form.querySelector('.verification')
+    const status = form.querySelector('[role=status]')
+    const wall = panel.querySelector('.question-wall')
+    const arrows = panel.querySelectorAll('.question-heading button')
+    const message = panel.querySelector('.wall-status')
+    const more = panel.querySelector('.more-questions')
+    let before, cap, siteKey, widget, started = false, sending = false, token = ''
+    const authorize = value => {
+      token = value
+      submit.disabled = sending || !value
+    }
+    body.oninput = async () => {
+      if (started || !body.value.trim()) return
+      started = true
+      const failed = () => {
+        authorize('')
+        status.textContent = '验证未完成，请重试或刷新页面。'
+      }
+      try {
+        status.textContent = '正在加载验证…'
+        if (cap) {
+          widget = await capWidget()
+          widget.addEventListener('solve', event => authorize('cap:' + event.detail.token))
+          widget.addEventListener('reset', () => authorize(''))
+          widget.addEventListener('error', failed)
+          slot.append(widget)
+        } else {
+          if (!window.turnstile) await loadScript(turnstileURL)
+          widget = window.turnstile.render(slot, {
+            sitekey: siteKey, action: 'comment', size: 'compact', callback: authorize,
+            'expired-callback': () => authorize(''), 'error-callback': failed
+          })
+        }
+        status.textContent = ''
+      } catch { failed() }
+    }
+    form.onsubmit = async event => {
+      event.preventDefault()
+      if (sending || !token) return
+      if (!body.value.trim()) {
+        status.textContent = '请先写下问题。'
+        return
+      }
+      sending = submit.disabled = body.readOnly = true
+      status.textContent = '正在发送…'
+      try {
+        await call(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ path, question: true, body: body.value, token }) })
+        body.value = ''
+        status.textContent = '问题已送达，回答后会出现在问答墙上。'
+      } catch (error) {
+        status.textContent = error.name === 'Error' ? error.message : '无法确认提交结果，请稍后再试。'
+      } finally {
+        sending = body.readOnly = false
+        authorize('')
+        if (cap) widget.reset()
+        else window.turnstile.reset(widget)
+      }
+    }
+    arrows.forEach((arrow, index) => {
+      arrow.onclick = () => wall.scrollBy({ left: (index ? 1 : -1) *
+        (wall.children[1].offsetLeft - wall.children[0].offsetLeft) })
+    })
+    async function loadQuestions() {
+      const url = new URL(endpoint)
+      url.searchParams.set('path', path)
+      if (before) url.searchParams.set('before', before)
+      more.hidden = true
+      message.textContent = '正在读取问答…'
+      try {
+        const result = await call(url)
+        // Do not render old comments or send a question to an older Worker.
+        if (!result.questions) {
+          message.textContent = '匿名问答暂未开放。'
+          return
+        }
+        if (!before) {
+          cap = result.cap
+          siteKey = result.siteKey
+          form.hidden = !cap && !siteKey
+        }
+        for (const item of result.items) {
+          if (!item.question || !item.reply) continue
+          const card = element('div', '', 'question-card')
+          card.tabIndex = 0
+          card.append(element('b', '匿名问'), element('div', item.body),
+            element('b', '1TRhez 答'), element('div', item.reply))
+          wall.append(card)
+        }
+        wall.hidden = !wall.childElementCount
+        for (const arrow of arrows) arrow.hidden = wall.childElementCount < 2
+        message.textContent = wall.hidden ? (form.hidden ? '匿名问答暂未开放。' : '还没有回答，来问第一个问题吧。') : ''
+        before = result.items.at(-1)?.id
+        more.textContent = '加载更多问答'
+        more.hidden = result.items.length < 30
+      } catch {
+        message.textContent = '暂时无法读取问答。'
+        more.textContent = '重试'
+        more.hidden = false
+      }
+    }
+    const ordinary = element('section', '', 'about-panel')
+    ordinary.append(...root.querySelectorAll(':scope > :not(style)'))
+    root.append(panel, ordinary)
+    post.append(root)
+    more.onclick = loadQuestions
+    loadQuestions()
+  }
+  if (about) {
+    form.style.display = 'none'
+    mountQuestions()
   }
   load()
 })()

@@ -63,17 +63,98 @@ function split(value) {
   return [...new Set(value.split(/[,，]/).map(s => s.trim()).filter(Boolean))]
 }
 
+let loadingPosts, tagsReady = false
+function markTags() {
+  const selected = split($('tags').value)
+  for (const choice of $('tagChoices').querySelectorAll('[data-tag]')) {
+    choice.setAttribute('aria-pressed', selected.includes(choice.dataset.tag))
+  }
+}
+$('tags').oninput = markTags
+
+function showTags(items) {
+  const tags = new Set(items.flatMap(item => item.tags || []).filter(t => typeof t === 'string' && t.trim() && !/[,，]/.test(t)).map(t => t.trim()))
+  const choices = $('tagChoices')
+  choices.replaceChildren()
+  for (const tag of [...tags].sort((a, b) => a.localeCompare(b, 'zh-CN'))) {
+    const choice = el('button', tag)
+    choice.dataset.tag = tag
+    choice.onclick = () => {
+      const selected = new Set(split($('tags').value))
+      if (!selected.delete(tag)) {
+        if (selected.size >= 10) return toast('标签最多 10 项')
+        selected.add(tag)
+      }
+      $('tags').value = [...selected].join('，')
+      $('tags').dispatchEvent(new Event('input', { bubbles: true }))
+    }
+    choices.append(choice)
+  }
+  if (!tags.size) choices.append(el('small', '暂无已有标签，可直接输入'))
+  markTags()
+  tagsReady = true
+}
+
+// Reuse the paginated library request without blocking writing while tags load.
+function allPosts() {
+  if (loadingPosts) return loadingPosts
+  loadingPosts = (async () => {
+    const { items, next } = await api('posts')
+    for (let offset = next; offset;) {
+      const batch = await api(`posts?offset=${offset}`)
+      items.push(...batch.items)
+      offset = batch.next
+    }
+    showTags(items)
+    return { items }
+  })().finally(() => { loadingPosts = null })
+  return loadingPosts
+}
+
+$('meta').ontoggle = async () => {
+  if (!$('meta').open || tagsReady) return
+  $('tagChoices').replaceChildren(el('small', '正在读取已有标签…'))
+  try { await allPosts() }
+  catch {
+    const retry = el('button', '标签读取失败，点击重试')
+    retry.onclick = $('meta').ontoggle
+    $('tagChoices').replaceChildren(retry)
+  }
+}
+
+let keepOriginalPin
+function showPin() {
+  const value = $('sticky').value.trim()
+  $('sticky').placeholder = keepOriginalPin ? '沿用原稿置顶设置' : '不置顶'
+  $('unpin').hidden = !value && !keepOriginalPin
+  $('stickyHint').textContent = value ? ` · 置顶 ${value.slice(0, 16)}` : ''
+}
+$('sticky').oninput = () => {
+  keepOriginalPin = false
+  showPin()
+}
+$('unpin').onclick = () => {
+  $('sticky').value = ''
+  $('sticky').dispatchEvent(new Event('input', { bubbles: true }))
+}
+
 function timestamp(value) {
   const date = new Date(value)
   return Number.isNaN(+date) ? value : date.toLocaleString('zh-CN', { dateStyle: 'medium', timeStyle: 'short' })
 }
 
 function snapshot() {
+  const pin = $('sticky').value.trim()
   return {
     ...draft, title: $('title').value, body: $('body').value,
+    sticky: keepOriginalPin ? undefined : !pin ? null : /^\d+$/.test(pin) ? Number(pin) : NaN,
     tags: split($('tags').value), categories: split($('categories').value),
     description: $('description').value, publishDay: draft.sha ? '' : $('publishDay').value
   }
+}
+
+function validatePin({ sticky }) {
+  if (sticky != null && (!Number.isSafeInteger(sticky) || sticky <= 0)) throw new Error('置顶权重须为正整数，留空取消置顶')
 }
 
 function navigate(next) {
@@ -84,7 +165,8 @@ function navigate(next) {
   }
   $('editor').hidden = page !== 'editor'
   $('library').hidden = page === 'editor'
-  $('filters').hidden = page !== 'comments'
+  $('filters').hidden = page !== 'comments' && page !== 'questions'
+  $('filters').querySelector('[data-status="pending"]').textContent = page === 'questions' ? '待回答' : '待审核'
   window.scrollTo(0, 0)
   fit()
 }
@@ -107,6 +189,10 @@ function openDraft(source = {}) {
   draft = { id: crypto.randomUUID(), version: 0, slug: '', sha: '', date: '', updatedAt: '', ...source }
   for (const key of ['title', 'body', 'description']) $(key).value = draft[key] || ''
   for (const key of ['tags', 'categories']) $(key).value = (draft[key] || []).join('，')
+  markTags()
+  keepOriginalPin = Boolean(draft.sha && draft.sticky === undefined)
+  $('sticky').value = draft.sticky ?? ''
+  showPin()
   $('kind').textContent = draft.slug ? `编辑 · ${draft.title || draft.slug}` : '新文章 · Markdown'
   $('meta').open = false
   $('dayPicker').hidden = Boolean(draft.sha)
@@ -156,6 +242,7 @@ async function save() {
       $('save').textContent = '保存中…'
       try {
         const data = snapshot()
+        validatePin(data)
         for (const list of [data.tags, data.categories]) {
           if (list.length > 10 || list.some(s => s.length > 40)) throw new Error('标签和分类各限 10 项，每项不超过 40 字')
         }
@@ -230,6 +317,7 @@ function removeDraft(item) {
 
 $('publish').onclick = () => run(async () => {
   const post = snapshot()
+  validatePin(post)
   post.title = headline(post)
   if (!post.body.trim() || !post.title) throw new Error('请先写下正文和标题')
   showDay()
@@ -240,6 +328,7 @@ $('publish').onclick = () => run(async () => {
   $('publish').textContent = '提交中…'
   try {
     const result = await api('publish', 'POST', { ...post, version: draft.version, updatedAt: draft.updatedAt })
+    tagsReady = false
     const previous = draft
     openDraft()
     watch({ ...result, title: post.title })
@@ -315,6 +404,7 @@ function postCard(item) {
   const actions = el('div', '', 'row')
   const target = 'posts/' + enc(item.slug)
   card.append(el('strong', item.title || item.slug))
+  if (item.sticky) card.append(el('small', ` · 置顶 ${item.sticky}`))
   if (item.date) card.append(el('small', ' · ' + item.date.slice(0, 10)))
   actions.append(button('编辑', async () => {
     openDraft(await api(target))
@@ -330,6 +420,7 @@ function postCard(item) {
     }), button('删除文章', async () => {
       if (prompt(`确认下架《${item.title}》？将删除仓库源稿并重新构建，保留留言、图片和草稿。输入“删除”确认。`) !== '删除') return
       const result = await api(target, 'DELETE', { sha: item.sha, confirm: item.slug })
+      tagsReady = false
       card.remove()
       watch({ ...result, title: `下架：${item.title}` })
     }, 'danger'))
@@ -380,20 +471,63 @@ function commentCard(item) {
   return card
 }
 
+// Keep unfinished replies in memory while switching filters, never in local storage.
+const answers = new Map()
+function questionCard(item) {
+  const card = el('div', '', 'paper question')
+  const path = `comments/${item.id}`
+  const label = el('label', '站主回答 · 发布后，问题与回答将在 About 页一起公开')
+  const input = el('textarea')
+  input.maxLength = 2000
+  input.rows = 3
+  input.placeholder = '写下你的回答…'
+  input.value = answers.get(item.id) ?? item.reply ?? ''
+  input.oninput = () => answers.set(item.id, input.value)
+  label.append(input)
+  const actions = el('div', '', 'row')
+  function remove(message) {
+    card.remove()
+    if (!$('items').childElementCount && $('more').hidden) $('items').append(el('p', '暂无内容', 'paper'))
+    toast(message)
+  }
+  actions.append(button(status === 'approved' ? '更新回答' : '回答并公开', async () => {
+    const reply = input.value.trim()
+    if (!reply) return toast('请先写下回答')
+    if (!confirm('确认在 About 问答墙公开这条问题和回答？')) return
+    await api(path, 'PATCH', { reply })
+    answers.delete(item.id)
+    if (status !== 'approved') remove('问答已公开')
+    else toast('回答已更新')
+  }, 'primary'))
+  if (status !== 'pending') actions.append(button(status === 'spam' ? '移回待回答' : '取消公开', async () => {
+    await api(path, 'PATCH', { status: 'pending' })
+    remove('已移回待回答，原回答保留')
+  }))
+  if (status !== 'spam') actions.append(button('标为垃圾', async () => {
+    await api(path, 'PATCH', { status: 'spam' })
+    remove('已移至垃圾箱')
+  }))
+  actions.append(button('删除', async () => {
+    if (!confirm('永久删除这条匿名提问与回答？')) return
+    await api(path, 'DELETE')
+    answers.delete(item.id)
+    remove('已删除')
+  }, 'danger'))
+  card.append(el('strong', '匿名提问'), el('small', ` · ${timestamp(item.createdAt)}`), el('p', item.body), label, actions)
+  return card
+}
+
 let before
 async function load(target, nextStatus = status, more = false) {
   if (!await save()) return
   if (target === 'editor') return navigate(target)
-  const query = target === 'comments' ? `?status=${nextStatus}` + (more ? `&before=${before}` : '') : ''
-  const { items, next } = await api(target + query)
+  const discussion = target === 'comments' || target === 'questions'
+  const endpoint = discussion ? `comments?status=${nextStatus}&questions=${target === 'questions' ? 1 : 0}` + (more ? `&before=${before}` : '') : target
+  const { items } = await (target === 'posts' ? allPosts() : api(endpoint))
+  if (target === 'questions' && items.some(item => !item.question)) throw new Error('当前服务尚未支持问答，请先更新后台服务')
   if (target === 'posts') {
-    for (let offset = next; offset;) {
-      const batch = await api(`posts?offset=${offset}`)
-      items.push(...batch.items)
-      offset = batch.next
-    }
     const date = item => (item.date || '').replace('T', ' ')
-    items.sort((a, b) => date(b).localeCompare(date(a)) || a.slug.localeCompare(b.slug))
+    items.sort((a, b) => (b.sticky || 0) - (a.sticky || 0) || date(b).localeCompare(date(a)) || a.slug.localeCompare(b.slug))
   }
   status = nextStatus
   if (!more) {
@@ -402,12 +536,15 @@ async function load(target, nextStatus = status, more = false) {
   }
   for (const b of document.querySelectorAll('[data-status]')) b.setAttribute('aria-pressed', b.dataset.status === status)
   before = items.at(-1)?.id
-  $('more').hidden = target !== 'comments' || items.length < 30
-  const render = { drafts: draftCard, posts: postCard, comments: commentCard }[target]
+  $('more').hidden = !discussion || items.length < 30
+  const render = { drafts: draftCard, posts: postCard, comments: commentCard, questions: questionCard }[target]
   $('items').append(...items.map(render))
   if (!$('items').childElementCount) $('items').append(el('p', '暂无内容', 'paper'))
 }
-for (const b of document.querySelectorAll('[data-page]')) b.onclick = () => run(() => load(b.dataset.page))
+for (const b of document.querySelectorAll('[data-page]')) b.onclick = () => run(() => {
+  const target = b.dataset.page
+  return load(target, target === 'questions' ? 'pending' : target === 'comments' ? 'approved' : status)
+})
 for (const b of document.querySelectorAll('[data-status]')) b.onclick = () => run(() => load(page, b.dataset.status))
 $('refresh').onclick = () => run(() => load(page))
 $('more').onclick = () => run(() => load(page, status, true))

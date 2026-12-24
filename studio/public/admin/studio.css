@@ -20,8 +20,9 @@ button[aria-pressed=true],button:active {background:var(--mint); color:var(--jad
 .primary {background:var(--jade); color:white; padding:0 18px; font-weight:600}
 .primary:active {background:var(--ink); color:white}
 :focus-visible {outline:2px solid #c06c36; outline-offset:1px}
-nav {border-block:1px solid var(--line); padding:6px 0; justify-content:space-between}
+nav {border-block:1px solid var(--line); padding:6px 0; justify-content:space-between; flex-wrap:wrap}
 nav button {padding:0 5px; flex:auto}
+@media(max-width:380px) {nav.row {gap:2px} nav button {padding:0 2px; font-size:.83rem}}
 #new {color:var(--jade); font-weight:600}
 .actions {margin:9px 0}
 #save {justify-content:flex-start; color:var(--muted); font-size:.8rem; padding:0 5px}
@@ -42,6 +43,12 @@ details {color:var(--muted); border-bottom:1px solid var(--line); margin-bottom:
 summary {cursor:pointer; font-size:.85rem; line-height:44px}
 label {display:block; font-size:.85rem; margin:0 0 12px}
 label :is(input,textarea) {padding:10px; color:var(--ink); background:#f5f6f1; border-radius:10px; margin-top:4px}
+.pin-row {align-items:flex-end}
+#unpin {margin-bottom:12px}
+#stickyHint {color:var(--jade)}
+#tagChoices {display:flex; flex-wrap:wrap; gap:6px; margin-bottom:14px; max-height:160px; overflow:auto; padding:3px}
+#tagChoices button {border:1px solid var(--line); min-height:36px; max-width:100%}
+#tagChoices button[aria-pressed=true]::before {content:'✓ '; margin-right:4px}
 #tools {display:flex; justify-content:space-around; position:sticky; bottom:calc(6px + env(safe-area-inset-bottom) + var(--keyboard,0px)); border:1px solid var(--line); border-radius:18px; background:#fffefa; box-shadow:0 4px 24px #142f2e15; padding:5px; max-width:500px; margin:auto}
 #tools button {font-size:1rem; flex:1; padding:0 2px}
 svg {width:22px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round}
@@ -62,6 +69,9 @@ aside {background:var(--mint); padding:12px; border-radius:14px; margin:12px 0; 
 #items .comment-meta {display:flex; flex-wrap:wrap; align-items:center; gap:4px 14px; margin:5px 0 10px; color:var(--muted); font-size:.8rem; line-height:1.65}
 #items .comment-meta .comment-ip {color:var(--ink); font-weight:600}
 #items button {color:var(--jade); background:#f0f5ef}
+#items button.primary {background:var(--jade); color:white}
+#items .question textarea {resize:vertical; min-height:6em; line-height:1.65}
+#items .question strong {color:var(--jade)}
 #items button.danger {color:#9e4323; background:#fff0e7}
 #toast {position:fixed; top:max(10px,env(safe-area-inset-top)); left:50%; transform:translateX(-50%); background:var(--ink); color:white; padding:12px 18px; border-radius:14px; font-size:.9rem; width:max-content; max-width:90%; box-shadow:0 4px 16px #0002}
 @media (hover:hover) {button:not(:disabled):hover {background:#d6ebdf; color:var(--ink)}}

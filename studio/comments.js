@@ -1,5 +1,9 @@
 const error = (message, status = 400) => Response.json({ error: message }, { status })
 const statuses = new Set(['approved', 'pending', 'spam'])
+// pagePath always starts with '/': even pre-existing comments on the virtual
+// URL cannot be mistaken for anonymous questions or exposed on the wall.
+const questionKey = 'questions:about'
+const questionPath = '/about/questions/'
 
 function pagePath(raw) {
   if (typeof raw !== 'string' || !raw.startsWith('/') || raw.length > 2048) return null
@@ -158,7 +162,9 @@ async function verify(env, token) {
 
 async function submit(request, env, data) {
   const path = pagePath(data.path)
-  const name = clean(data.name)
+  const question = path === questionPath
+  if (question !== (data.question === true) || (question && data.parentId != null)) return error('无效的提问请求')
+  const name = question ? '匿名' : clean(data.name)
   const body = clean(data.body)
   if (!path) return error('无效的文章地址')
   if (!name || name.length > 24 || /[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/.test(name)) {
@@ -170,7 +176,7 @@ async function submit(request, env, data) {
   if (links.length > 2) return error('每条留言最多包含两个链接')
   const suspicious = links.length || /<\/?[a-z!]|加微|代刷|博彩|返利|刷单|兼职赚钱/i.test(text) ||
     /站主|站长|站長|博主|管理员|admin|1tr|trhez|(?:^|[^a-z0-9])tr(?:$|[^a-z0-9])/i.test(name.normalize('NFKC').replace(/[\u200b-\u200f\ufeff]/g, ''))
-  const status = suspicious ? 'pending' : 'approved'
+  const status = question || suspicious ? 'pending' : 'approved'
   const parent = data.parentId ?? null
   if (parent !== null && (!Number.isSafeInteger(parent) || parent <= 0)) return error('回复编号无效')
   const ip = source(request.headers.get('CF-Connecting-IP'))
@@ -180,10 +186,10 @@ async function submit(request, env, data) {
       !await verify(env, data.token)) return error('验证未通过，请重新验证', 403)
 
   const region = request.cf?.region || request.cf?.country
-  const location = typeof region === 'string' ? region.trim() : ''
-  const userAgent = describeUserAgent(request.headers.get('User-Agent'))
+  const location = !question && typeof region === 'string' ? region.trim() : ''
+  const userAgent = describeUserAgent(question ? '' : request.headers.get('User-Agent'))
   const hash = await fingerprint(env.IP_SECRET, ip.key)
-  const recall = validKey(data.recallKey) ? await fingerprint(env.IP_SECRET, 'recall:' + path + ':' + data.recallKey) : null
+  const recall = !question && validKey(data.recallKey) ? await fingerprint(env.IP_SECRET, 'recall:' + path + ':' + data.recallKey) : null
   const now = Date.now()
   // One write statement so simultaneous requests cannot both pass the check.
   const row = await env.DB.prepare(`
@@ -193,7 +199,8 @@ async function submit(request, env, data) {
       AND (?8 IS NULL OR EXISTS (SELECT 1 FROM comments WHERE id=?8 AND path=?1 AND status='approved'))
       AND (SELECT count(*) FROM comments WHERE ip_hash = ?6 AND created_ms > ?4 - 3600000) < 10
     RETURNING id
-  `).bind(path, name, body, now, location, hash, status, parent, recall, ip.key, userAgent.browser, userAgent.device).first()
+  `).bind(question ? questionKey : path, name, body, now, location, hash, status, parent, recall,
+    question ? '' : ip.key, userAgent.browser, userAgent.device).first()
   if (!row && parent && !await env.DB.prepare("SELECT id FROM comments WHERE id=? AND path=? AND status='approved'").bind(parent, path).first()) return error('原留言已不可见，请取消回复后重试', 409)
   if (!row) return error('留言过于频繁，每 30 秒限一条，每小时最多 10 条', 429)
   return Response.json(recall ? { status, id: row.id, expiresAt: now + 120000 } : { status }, { status: 201 })
@@ -220,18 +227,33 @@ async function list(env, params, admin) {
   const before = params.get('before')
   const status = admin ? params.get('status') : 'approved'
   const path = pagePath(params.get('path'))
-  if (!statuses.has(status) || (!admin && !path) || (before !== null && !positiveId(before))) {
+  const filter = admin ? params.get('questions') : null
+  const wall = !admin && path === questionPath
+  if ((!statuses.has(status) && !(filter === '1' && status === null)) ||
+      ![null, '0', '1'].includes(filter) || (!admin && !path) || (before !== null && !positiveId(before))) {
     return error('无效的查询条件')
   }
-  const args = [status, before === null ? Number.MAX_SAFE_INTEGER : +before]
-  if (!admin) args.push(path)
+  const conditions = ['c.recalled=0', 'c.id < ?']
+  const args = [before === null ? Number.MAX_SAFE_INTEGER : +before]
+  if (status) {
+    conditions.push('c.status = ?')
+    args.push(status)
+  }
+  if (!admin || filter !== null) {
+    conditions.push(filter === '0' ? 'c.path <> ?' : 'c.path = ?')
+    args.push(admin || wall ? questionKey : path)
+  }
+  if (wall) conditions.push("trim(c.reply) <> ''")
   const { results } = await env.DB.prepare(`
     SELECT c.id, c.path, c.name, c.body, c.created_ms, c.location, c.ip, c.browser, c.device, c.reply, c.is_owner,
-      c.parent_id, p.name AS parent_name, substr(p.body,1,60) AS excerpt
+      c.status, c.parent_id, p.name AS parent_name, substr(p.body,1,60) AS excerpt
     FROM comments c LEFT JOIN comments p ON p.id=c.parent_id AND p.path=c.path AND p.status='approved'
-    WHERE c.recalled=0 AND c.status = ? AND c.id < ? ${admin ? '' : 'AND c.path = ?'} ORDER BY c.id DESC LIMIT 30
+    WHERE ${conditions.join(' AND ')} ORDER BY c.id DESC LIMIT 30
   `).bind(...args).all()
-  const items = results.map(({ created_ms, is_owner, parent_id, parent_name, excerpt, location, ip, browser, device, ...item }) => ({
+  const items = results.map(({ created_ms, is_owner, parent_id, parent_name, excerpt, location, ip, browser, device, status, ...item }) => item.path === questionKey ? {
+    id: item.id, question: true, path: questionPath, body: item.body, reply: item.reply,
+    ...(admin ? { status, createdAt: new Date(created_ms).toISOString() } : {})
+  } : ({
     ...(parent_id ? { parentId: parent_id, parentName: parent_name, excerpt } : {}),
     ...item,
     location: regionOnly(location),
@@ -242,7 +264,7 @@ async function list(env, params, admin) {
     createdAt: new Date(created_ms).toISOString()
   }))
   const ready = env.TURNSTILE_SECRET && env.IP_SECRET?.length >= 32 && env.BLOG_ORIGIN
-  return Response.json(admin ? { items } : { items, siteKey: ready && env.TURNSTILE_SITE_KEY || '',
+  return Response.json(admin ? { items } : { items, ...(wall ? { questions: true } : {}), siteKey: ready && env.TURNSTILE_SITE_KEY || '',
     cap: Boolean(capReady(env) && env.IP_SECRET?.length >= 32 && env.BLOG_ORIGIN) })
 }
 
@@ -268,7 +290,7 @@ export async function comments(request, env) {
     if (!data || typeof data !== 'object' || Array.isArray(data)) return error('无效的请求数据')
     if (admin) {
       const path = pagePath(data.path), body = clean(data.body)
-      if (!path || !body || body.length > 2000) return error('请检查文章地址和留言内容（1 至 2000 字）')
+      if (!path || path === questionPath || !body || body.length > 2000) return error('请检查文章地址和留言内容（1 至 2000 字）')
       const row = await env.DB.prepare(`INSERT INTO comments(path,name,body,created_ms,location,ip_hash,status,is_owner)
         VALUES (?, '1TRhez', ?, ?, '', '', 'approved', 1) RETURNING id`).bind(path, body, Date.now()).first()
       return Response.json(row, { status: 201 })
@@ -282,9 +304,15 @@ export async function comments(request, env) {
     if (field === 'reply' && (typeof data.reply !== 'string' || clean(data.reply).length > 2000)) {
       return error('回复不能超过 2000 个字符')
     }
-    const row = await env.DB.prepare(`UPDATE comments SET ${field} = ? WHERE id = ? AND recalled=0 RETURNING id`)
-      .bind(clean(data[field]), +item[1]).first()
-    return row ? Response.json(row) : error('留言不存在', 404)
+    // Publish the question and its answer atomically. Removing an answer hides it.
+    const update = field === 'reply'
+      ? `reply = ?1, status = CASE WHEN path <> ?2 THEN status WHEN ?1 = '' THEN 'pending' ELSE 'approved' END`
+      : `status = CASE WHEN path = ?2 AND ?1 = 'approved' AND trim(reply) = '' THEN status ELSE ?1 END`
+    const row = await env.DB.prepare(`UPDATE comments SET ${update} WHERE id = ?3 AND recalled=0 RETURNING id, status`)
+      .bind(clean(data[field]), questionKey, +item[1]).first()
+    if (!row) return error('留言不存在', 404)
+    if (field === 'status' && data.status !== row.status) return error('请先回答问题', 409)
+    return Response.json({ id: row.id })
   } catch {
     return error('留言服务暂不可用，请稍后再试', 503)
   }
