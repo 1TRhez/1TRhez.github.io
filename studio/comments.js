@@ -17,18 +17,27 @@ function clean(value) {
   return typeof value === 'string' ? value.trim().replace(/\r\n?/g, '\n') : ''
 }
 
+// New records store only the region. Older records may still start with a masked
+// IP prefix ("203.0.113.* · 上海"); never expose that prefix through the API.
+function regionOnly(value) {
+  if (typeof value !== 'string') return ''
+  const text = value.trim()
+  const legacy = text.match(/^(?:\d{1,3}(?:\.\d{1,3}){2}\.\*|[0-9a-f:]+:\*)(?:\s+·\s+(.*))?$/i)
+  return legacy ? (legacy[1] || '').trim() : text
+}
+
 function ipv4(address) {
   const parts = address.split('.')
   if (parts.length !== 4 || parts.some(p => !/^\d{1,3}$/.test(p) || +p > 255)) return null
   return parts.map(Number)
 }
 
-// Canonicalize compressed IPv6 before masking, including IPv4-mapped addresses.
+// Canonicalize compressed IPv6 before hashing, including IPv4-mapped addresses.
 function source(address) {
   if (!address) return null
   if (!address.includes(':')) {
     const bytes = ipv4(address)
-    return bytes && { key: bytes.join('.'), mask: bytes.slice(0, 3).join('.') + '.*' }
+    return bytes && { key: bytes.join('.') }
   }
   if (address.includes('.')) {
     const start = address.lastIndexOf(':') + 1
@@ -49,7 +58,7 @@ function source(address) {
     return source([words[6] >> 8, words[6] & 255, words[7] >> 8, words[7] & 255].join('.'))
   }
   const parts = words.map(w => w.toString(16))
-  return { key: parts.join(':'), mask: parts.slice(0, 3).join(':') + ':*' }
+  return { key: parts.join(':') }
 }
 
 async function fingerprint(secret, address) {
@@ -99,7 +108,7 @@ async function submit(request, env, data) {
       !await verify(env, data.token)) return error('验证未通过，请重新验证', 403)
 
   const region = request.cf?.region || request.cf?.country
-  const location = region ? `${ip.mask} · ${region}` : ip.mask
+  const location = typeof region === 'string' ? region.trim() : ''
   const hash = await fingerprint(env.IP_SECRET, ip.key)
   const recall = validKey(data.recallKey) ? await fingerprint(env.IP_SECRET, 'recall:' + path + ':' + data.recallKey) : null
   const now = Date.now()
@@ -149,9 +158,9 @@ async function list(env, params, admin) {
     FROM comments c LEFT JOIN comments p ON p.id=c.parent_id AND p.path=c.path AND p.status='approved'
     WHERE c.recalled=0 AND c.status = ? AND c.id < ? ${admin ? '' : 'AND c.path = ?'} ORDER BY c.id DESC LIMIT 30
   `).bind(...args).all()
-  const items = results.map(({ created_ms, is_owner, parent_id, parent_name, excerpt, ...item }) => ({
+  const items = results.map(({ created_ms, is_owner, parent_id, parent_name, excerpt, location, ...item }) => ({
     ...(parent_id ? { parentId: parent_id, parentName: parent_name, excerpt } : {}),
-    ...item, ...(is_owner ? { owner: true } : {}), createdAt: new Date(created_ms).toISOString()
+    ...item, location: regionOnly(location), ...(is_owner ? { owner: true } : {}), createdAt: new Date(created_ms).toISOString()
   }))
   const ready = env.TURNSTILE_SECRET && env.IP_SECRET?.length >= 32 && env.BLOG_ORIGIN
   return Response.json(admin ? { items } : { items, siteKey: ready && env.TURNSTILE_SITE_KEY || '',

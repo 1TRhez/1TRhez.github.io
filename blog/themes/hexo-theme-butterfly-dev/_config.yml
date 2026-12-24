@@ -55,7 +55,6 @@ social:
   #fab fa-bilibili: https://space.bilibili.com/475888326 || BiliBili || '#fb7299'
   fab fa-qq: tencent://AddContact/?fromId=45&fromSubId=1&subcmd=all&uin=2399637029 || QQ || '#1296db'
   fas fa-envelope: mailto:saa.1trhez@gmail.com || Email || '#4a7dbe'
-  fab fa-weixin: /img/wx-money.png || 微信 || '#119615'
   fab fa-steam: https://steamcommunity.com/id/saa_GG/ || Steam || '#171a21'
   # fas fa-envelope: mailto:xxxxxx@gmail.com || Email || '#4a7dbe'
 
@@ -314,9 +313,7 @@ aside:
     content: |
       Ciallo～(∠・ω< )⌒★ <br>
       正在备战中考...🚀 <br>
-      不定时更新~ 常来看看~ <br><br>
-      请我喝杯咖啡？❤️<br>
-      <img src="/img/wx-money.png" style="width:70%; border-radius: 8px; margin-top: 10px;">
+      不定时更新~ 常来看看~
 
   card_recent_post:
     enable: true

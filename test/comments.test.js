@@ -55,7 +55,7 @@ function fixture(t) {
   return { db, env, verification, call, post }
 }
 
-test('public submission ignores forged identity, hides full IP and joins canonical paths', async t => {
+test('public submission ignores forged identity, exposes only IP region and joins canonical paths', async t => {
   const { db, post, call } = fixture(t)
   const result = await post({ path: encodeURI(path + 'index.html'), owner: true, reply: '伪造', location: '虚构', status: 'spam' })
   assert.deepEqual(result, { code: 201, status: 'approved' })
@@ -63,11 +63,28 @@ test('public submission ignores forged identity, hides full IP and joins canonic
   assert.equal(siteKey, 'sitekey')
   assert.equal(items.length, 1)
   const createdAt = new Date(items[0].createdAt).toISOString()
-  assert.deepEqual(items[0], { id: 1, path, name: '访客', body: '你好', reply: '', location: '203.0.113.* · 上海', createdAt })
+  assert.deepEqual(items[0], { id: 1, path, name: '访客', body: '你好', reply: '', location: '上海', createdAt })
+  assert.ok(!JSON.stringify(items).includes('203.0.113'))
   const row = db.prepare('SELECT * FROM comments').get()
+  assert.equal(row.location, '上海')
   assert.equal(row.ip_hash.length, 44)
   assert.ok(!JSON.stringify(row).includes('203.0.113.95'))
   assert.deepEqual((await call('/api/comments?path=/other')).items, [])
+})
+
+test('legacy masked-IP locations are reduced to region only in public and admin responses', async t => {
+  const { db, post, call } = fixture(t)
+  assert.equal((await post({}, '192.0.2.1')).code, 201)
+  assert.equal((await post({}, '192.0.2.2')).code, 201)
+  assert.equal((await post({}, '192.0.2.3')).code, 201)
+  db.exec("UPDATE comments SET location='203.0.113.* · 上海' WHERE id=1")
+  db.exec("UPDATE comments SET location='2001:db8:0:* · 广东' WHERE id=2")
+  db.exec("UPDATE comments SET location='203.0.113.*' WHERE id=3")
+  const { items } = await call(publicList)
+  assert.deepEqual(Object.fromEntries(items.map(item => [item.id, item.location])), { 1: '上海', 2: '广东', 3: '' })
+  assert.ok(!/203\.0\.113|2001:db8|\*/.test(JSON.stringify(items)))
+  const adminItems = (await call(admin + '?status=approved')).items
+  assert.ok(!/203\.0\.113|2001:db8|\*/.test(JSON.stringify(adminItems)))
 })
 
 test('reserved nicknames queue; ordinary replies reference only approved same-page parents', async t => {
@@ -135,7 +152,8 @@ test('canonical IPv6, mapped IPv4, simultaneous cooldown and hourly cap', async 
   const { db, call, post } = fixture(t)
   const responses = await Promise.all([post({}, '2001:db8::1'), post({}, '2001:0db8:0:0:0:0:0:1')])
   assert.deepEqual(responses.map(r => r.code).sort(), [201, 429])
-  assert.equal((await call(publicList)).items[0].location, '2001:db8:0:* · 上海')
+  assert.equal((await call(publicList)).items[0].location, '上海')
+  assert.ok(!JSON.stringify(db.prepare('SELECT location FROM comments').all()).includes('2001:'))
   assert.equal((await post({}, '::ffff:203.0.113.95')).code, 201)
   assert.equal((await post({ path: '/other/' })).code, 429)
   for (let i = 1; i <= 10; i++) {

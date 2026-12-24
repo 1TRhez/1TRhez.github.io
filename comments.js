@@ -44,7 +44,7 @@
       <div class="reply-context" hidden><span></span> <button class="reply-action" type="button">取消回复</button></div>
       <label>昵称<span class="name-warning" role="status" hidden>就你也想冒充我o.O?</span><input type="text" required maxlength="24" autocomplete="nickname" placeholder="怎么称呼你？"></label>
       <label>留言内容<textarea required maxlength="2000" rows="4" placeholder="写下你的想法…"></textarea></label>
-      <small>无需注册。留言将公开昵称、脱敏 IP 前缀和大致地区。昵称可重名，请认准「站长」标识。请勿填写隐私信息。</small>
+      <small>无需注册。留言将公开昵称、IP 属地（不显示具体 IP）和留言内容。昵称可重名，请认准「站长」标识。请勿填写隐私信息。</small>
       <div class="send-row"><button type="submit" disabled>发送留言</button><span class="verify-state" role="status"></span><div class="verification"></div></div>
       <div class="send-status" role="status"></div>
     </form>
@@ -166,7 +166,7 @@
     text.append(item.body)
     const meta = element('div', '', 'reader-meta')
     if (item.createdAt) meta.append(element('span', new Date(item.createdAt).toLocaleString('zh-CN', { dateStyle:'short', timeStyle:'short' })))
-    if (item.location) meta.append(element('span', item.location))
+    if (item.location) meta.append(element('span', `IP属地：${item.location}`))
     if (key && item.id) {
       const action = element('button', '回复', 'reply-action')
       action.type = 'button'
