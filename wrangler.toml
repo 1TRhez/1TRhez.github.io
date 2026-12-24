@@ -1,6 +1,7 @@
 name = "trhez-studio"
 pages_build_output_dir = "./studio/public"
 compatibility_date = "2026-06-01"
+compatibility_flags = ["nodejs_compat"]
 
 [vars]
 BLOG_ORIGIN = "https://1trhez.github.io"
@@ -15,6 +16,12 @@ binding = "DB"
 database_name = "trhez-blog"
 database_id = "1eea23b5-032e-45a1-96e5-c09b70acb7b7"
 migrations_dir = "studio/migrations"
+
+[[d1_databases]]
+binding = "CAP_DB"
+database_name = "trhez-comment-cap"
+database_id = "b38a8ffc-3c95-4ad7-bfc7-5bf325224fde"
+migrations_dir = "studio/cap-migrations"
 
 # 可选：启用照片上传后，保留同一个 Worker 域名以保证旧图片链接有效。
 # [[r2_buckets]]

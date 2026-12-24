@@ -1,3 +1,6 @@
+/vendor/*
+  Access-Control-Allow-Origin: *
+  Cross-Origin-Resource-Policy: cross-origin
 /admin/*
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer

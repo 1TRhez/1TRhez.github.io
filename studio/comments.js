@@ -60,7 +60,10 @@ async function fingerprint(secret, address) {
   return btoa(String.fromCharCode(...new Uint8Array(bytes)))
 }
 
+import { capReady, consumeCap } from './cap.js'
 async function verify(env, token) {
+  if (token.startsWith('cap:')) return consumeCap(env, token.slice(4))
+  if (!env.TURNSTILE_SECRET || !env.TURNSTILE_SITE_KEY) return false
   const response = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
     method: 'POST',
     body: new URLSearchParams({ secret: env.TURNSTILE_SECRET, response: token }),
@@ -90,7 +93,7 @@ async function submit(request, env, data) {
   const parent = data.parentId ?? null
   if (parent !== null && (!Number.isSafeInteger(parent) || parent <= 0)) return error('回复编号无效')
   const ip = source(request.headers.get('CF-Connecting-IP'))
-  if (!ip || !env.TURNSTILE_SECRET || !env.TURNSTILE_SITE_KEY || !env.BLOG_ORIGIN ||
+  if (!ip || (!capReady(env) && !(env.TURNSTILE_SECRET && env.TURNSTILE_SITE_KEY)) || !env.BLOG_ORIGIN ||
       !(env.IP_SECRET?.length >= 32)) return error('留言服务暂不可用', 503)
   if (typeof data.token !== 'string' || !data.token || data.token.length > 2048 ||
       !await verify(env, data.token)) return error('验证未通过，请重新验证', 403)
@@ -151,7 +154,8 @@ async function list(env, params, admin) {
     ...item, ...(is_owner ? { owner: true } : {}), createdAt: new Date(created_ms).toISOString()
   }))
   const ready = env.TURNSTILE_SECRET && env.IP_SECRET?.length >= 32 && env.BLOG_ORIGIN
-  return Response.json(admin ? { items } : { items, siteKey: ready && env.TURNSTILE_SITE_KEY || '' })
+  return Response.json(admin ? { items } : { items, siteKey: ready && env.TURNSTILE_SITE_KEY || '',
+    cap: Boolean(capReady(env) && env.IP_SECRET?.length >= 32 && env.BLOG_ORIGIN) })
 }
 
 // The outer router authenticates every /api/admin/* request before dispatch.
