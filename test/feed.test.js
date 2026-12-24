@@ -43,6 +43,34 @@ function setup(t, current, fetch, api = 'https://example.org') {
   return { el, paths, change }
 }
 
+test('feed menus support keyboard navigation, selection, dismissal and disabled heat', async t => {
+  const { el, paths } = setup(t, 1, async () => new Response(page(2)), '')
+  const order = el('[aria-controls="feed-order-menu"]')
+  const menu = el('#feed-order-menu')
+  const doc = order.ownerDocument
+  const press = key => doc.activeElement.dispatchEvent(new doc.defaultView.KeyboardEvent('keydown', { key, bubbles: true }))
+  order.click()
+  assert.equal(doc.activeElement, menu.firstChild)
+  press('ArrowDown')
+  press('ArrowDown')
+  assert.equal(doc.activeElement, menu.lastChild)
+  press('ArrowUp')
+  doc.activeElement.click()
+  await setImmediate()
+  assert.equal(order.textContent, 'old')
+  assert.equal(menu.querySelector('[aria-checked="true"]').textContent, 'old')
+  assert.deepEqual(paths(), ['/pin/', '/最早/'])
+  assert.equal(doc.activeElement, order)
+  press('ArrowDown')
+  press('Escape')
+  assert.ok(menu.hidden)
+  order.click()
+  el('[aria-controls="feed-tag-menu"]').click()
+  assert.ok(menu.hidden)
+  doc.body.dispatchEvent(new doc.defaultView.Event('pointerdown', { bubbles: true }))
+  assert.ok(el('#feed-tag-menu').hidden)
+})
+
 test('feed sorts across pages, honors pins, filters secondary tags and reads decoded view keys', async t => {
   const calls = []
   const { el, paths, change } = setup(t, 1, async url => {

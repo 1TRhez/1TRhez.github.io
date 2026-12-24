@@ -21,6 +21,9 @@
       #post-comment button:disabled { opacity: .6; cursor: default }
       #post-comment .send-row {display:flex;align-items:center;gap:.7rem;flex-wrap:wrap}
       #post-comment .verification {line-height:0;max-width:100%}
+      /* Cap paints its verifying text with background-clip:text. A zero-height line clips it. */
+      #post-comment cap-widget {line-height:1.5;--cap-border-radius:14px;--cap-color:#263747;--cap-background:#fff;--cap-border-color:#dce5ef;--cap-spinner-color:#258aca;color-scheme:light}
+      [data-theme='dark'] #post-comment cap-widget {--cap-color:#eef5ff;--cap-background:#232932;--cap-border-color:#424c59;--cap-spinner-color:#76caff;color-scheme:dark}
       #post-comment .name-warning {color:#c66b31;margin-left:.6em;font-size:.85em}
       #post-comment .reply-context {border-left:3px solid var(--theme-color,#49b1f5);padding-left:.75rem;margin:.5rem 0}
       #post-comment .reply-action {background:transparent;color:var(--theme-color,#17689d);padding:.3rem 0}
@@ -372,7 +375,6 @@
     window.CAP_CUSTOM_WASM_URL = asset('wasm-hashes.min.js')
     await loadScript(asset('cap.min.js'))
     const widget = document.createElement('cap-widget')
-    widget.style.cssText = '--cap-border-radius:14px;--cap-color:var(--font-color,#263747);--cap-background:var(--card-bg,#fff);--cap-spinner-color:var(--theme-color,#49b1f5)'
     widget.setAttribute('data-cap-api-endpoint', new URL('/api/cap/', api).href)
     for (const [key, value] of Object.entries({ 'initial-state':'人机验证', 'verifying-label':'正在验证…', 'solved-label':'验证通过', 'error-label':'验证失败', 'retry-label':'重试', 'slow-label':'请稍候…' })) {
       widget.setAttribute('data-cap-i18n-' + key, value)
