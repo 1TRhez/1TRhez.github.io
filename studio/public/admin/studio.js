@@ -318,7 +318,16 @@ function postCard(item) {
 
 function commentCard(item) {
   const card = el('div', '', 'paper')
-  card.append(el('strong', item.owner ? `站主 · ${item.name}` : item.name), el('small', ` · ${item.location || ''} · ${timestamp(item.createdAt)}`), el('div', item.path), el('p', item.body))
+  const meta = el('div', '', 'comment-meta')
+  if (item.location) meta.append(el('span', `IP属地：${item.location}`))
+  if (item.owner) meta.append(el('span', '站主后台留言'))
+  else if (item.ip) meta.append(el('span', `完整 IP：${item.ip}`, 'comment-ip'))
+  else if (item.legacyIp) meta.append(el('span', `旧记录 IP：${item.legacyIp}（仅存脱敏前缀）`, 'comment-ip'))
+  else meta.append(el('span', '完整 IP：未记录（旧记录）', 'comment-ip'))
+  if (item.browser) meta.append(el('span', `浏览器：${item.browser}`))
+  if (item.device) meta.append(el('span', `设备：${item.device}`))
+  meta.append(el('span', timestamp(item.createdAt)))
+  card.append(el('strong', item.owner ? `站主 · ${item.name}` : item.name), meta, el('div', item.path), el('p', item.body))
   if (status === 'pending') card.append(el('small', '仅后台可见。点「公开」后，留言和站主回复才会一起显示。'))
   if (item.parentId) card.append(el('small', `回复 ${item.parentName || '原留言已不可见'} · #${item.parentId}`))
   const reply = el('blockquote', item.reply)

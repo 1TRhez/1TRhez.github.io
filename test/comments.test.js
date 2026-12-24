@@ -15,6 +15,7 @@ function fixture(t) {
   db.exec(readFileSync(new URL('../studio/migrations/0004_owner.sql', import.meta.url), 'utf8'))
   db.exec(readFileSync(new URL('../studio/migrations/0005_replies.sql', import.meta.url), 'utf8'))
   db.exec(readFileSync(new URL('../studio/migrations/0006_recall.sql', import.meta.url), 'utf8'))
+  db.exec(readFileSync(new URL('../studio/migrations/0007_comment_meta.sql', import.meta.url), 'utf8'))
   t.after(() => db.close())
   const env = {
     BLOG_ORIGIN: 'https://blog.example', IP_SECRET: 'a'.repeat(32),
@@ -38,10 +39,11 @@ function fixture(t) {
     assert.equal(init.body.get('response'), 'challenge')
     return Response.json(verification)
   })
-  async function call(url, method = 'GET', payload, ip = '203.0.113.95') {
+  const chrome = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36'
+  async function call(url, method = 'GET', payload, ip = '203.0.113.95', ua = chrome) {
     const request = new Request('https://api.example' + url, {
       method, body: JSON.stringify(payload),
-      headers: { 'CF-Connecting-IP': ip, 'X-Forwarded-For': '192.0.2.9' }
+      headers: { 'CF-Connecting-IP': ip, 'X-Forwarded-For': '192.0.2.9', 'User-Agent': ua }
     })
     request.cf = { region: '上海', city: '不展示' }
     const res = await comments(request, env)
@@ -49,9 +51,9 @@ function fixture(t) {
     if (!res.ok) assert.ok(data.error)
     return { code: res.status, ...data }
   }
-  const post = (fields, ip) => call('/api/comments', 'POST', {
+  const post = (fields, ip, ua) => call('/api/comments', 'POST', {
     path, name: '访客', body: '你好', token: 'challenge', ...fields
-  }, ip)
+  }, ip, ua)
   return { db, env, verification, call, post }
 }
 
@@ -63,28 +65,45 @@ test('public submission ignores forged identity, exposes only IP region and join
   assert.equal(siteKey, 'sitekey')
   assert.equal(items.length, 1)
   const createdAt = new Date(items[0].createdAt).toISOString()
-  assert.deepEqual(items[0], { id: 1, path, name: '访客', body: '你好', reply: '', location: '上海', createdAt })
+  assert.deepEqual(items[0], { id: 1, path, name: '访客', body: '你好', reply: '', location: '上海', browser: 'Chrome155', device: 'Windows 10', createdAt })
   assert.ok(!JSON.stringify(items).includes('203.0.113'))
+  assert.ok(!JSON.stringify(items).includes('Mozilla'))
+  assert.ok(!('ip' in items[0]) && !('legacyIp' in items[0]))
   const row = db.prepare('SELECT * FROM comments').get()
   assert.equal(row.location, '上海')
   assert.equal(row.ip_hash.length, 44)
-  assert.ok(!JSON.stringify(row).includes('203.0.113.95'))
+  assert.equal(row.ip, '203.0.113.95')
+  assert.equal(row.browser, 'Chrome155')
+  assert.equal(row.device, 'Windows 10')
+  const adminItems = (await call(admin + '?status=approved')).items
+  assert.equal(adminItems[0].ip, '203.0.113.95')
+  assert.equal(adminItems[0].legacyIp, '')
+  assert.equal(adminItems[0].browser, 'Chrome155')
+  assert.equal(adminItems[0].device, 'Windows 10')
+  assert.ok(!JSON.stringify(adminItems).includes('Mozilla'))
   assert.deepEqual((await call('/api/comments?path=/other')).items, [])
 })
 
-test('legacy masked-IP locations are reduced to region only in public and admin responses', async t => {
+test('legacy masked-IP locations are reduced to region in public; admin sees only the old masked prefix', async t => {
   const { db, post, call } = fixture(t)
   assert.equal((await post({}, '192.0.2.1')).code, 201)
   assert.equal((await post({}, '192.0.2.2')).code, 201)
   assert.equal((await post({}, '192.0.2.3')).code, 201)
-  db.exec("UPDATE comments SET location='203.0.113.* · 上海' WHERE id=1")
-  db.exec("UPDATE comments SET location='2001:db8:0:* · 广东' WHERE id=2")
-  db.exec("UPDATE comments SET location='203.0.113.*' WHERE id=3")
+  db.exec("UPDATE comments SET ip='', browser='', device='', location='203.0.113.* · 上海' WHERE id=1")
+  db.exec("UPDATE comments SET ip='', browser='', device='', location='2001:db8:0:* · 广东' WHERE id=2")
+  db.exec("UPDATE comments SET ip='', browser='', device='', location='203.0.113.*' WHERE id=3")
   const { items } = await call(publicList)
   assert.deepEqual(Object.fromEntries(items.map(item => [item.id, item.location])), { 1: '上海', 2: '广东', 3: '' })
-  assert.ok(!/203\.0\.113|2001:db8|\*/.test(JSON.stringify(items)))
+  assert.ok(items.every(item => item.browser === '' && item.device === ''))
+  assert.ok(!/203\.0\.113|2001:db8|\*|Chrome/.test(JSON.stringify(items)))
   const adminItems = (await call(admin + '?status=approved')).items
-  assert.ok(!/203\.0\.113|2001:db8|\*/.test(JSON.stringify(adminItems)))
+  assert.deepEqual(Object.fromEntries(adminItems.map(({ id, ip, legacyIp }) => [id, { ip, legacyIp }])), {
+    1: { ip: '', legacyIp: '203.0.113.*' },
+    2: { ip: '', legacyIp: '2001:db8:0:*' },
+    3: { ip: '', legacyIp: '203.0.113.*' }
+  })
+  assert.ok(adminItems.every(item => item.browser === '' && item.device === ''))
+  assert.ok(!JSON.stringify(adminItems).includes('203.0.113.95'))
 })
 
 test('reserved nicknames queue; ordinary replies reference only approved same-page parents', async t => {
@@ -115,6 +134,7 @@ test('recall: latest browser receipt, strict two minutes, preserved replies and 
   assert.equal((await recall(first.id)).code, 409)
   await post({ parentId: latest.id }, '192.0.2.5')
   assert.equal((await recall(latest.id)).code, 200)
+  assert.deepEqual({ ...db.prepare('SELECT location, ip, browser, device FROM comments WHERE id=?').get(latest.id) }, { location: '', ip: '', browser: '', device: '' })
   assert.equal((await recall(latest.id)).code, 409)
   assert.equal((await recall(first.id)).code, 409)
   assert.equal((await post({ recallKey })).code, 429)
@@ -135,6 +155,10 @@ test('moderate, reply, approve, spam and delete', async t => {
   assert.deepEqual((await call(publicList + '&status=pending')).items, [])
   const { items } = await call(admin + '?status=pending')
   assert.equal(items.length, 1)
+  assert.equal(items[0].ip, '203.0.113.95')
+  assert.equal(items[0].legacyIp, '')
+  assert.equal(items[0].browser, 'Chrome155')
+  assert.equal(items[0].device, 'Windows 10')
   assert.ok(!('ip_hash' in items[0]))
   const patch = data => call(admin + '/1', 'PATCH', data)
   assert.equal((await patch({ reply: '回复', status: 'approved' })).code, 400)
@@ -146,6 +170,36 @@ test('moderate, reply, approve, spam and delete', async t => {
   assert.deepEqual((await call(publicList)).items, [])
   assert.equal((await call(admin + '/1', 'DELETE')).code, 200)
   assert.equal((await patch({ reply: '谢谢' })).code, 404)
+})
+
+test('records readable browser and device labels without storing the raw User-Agent', async t => {
+  const { db, post, call } = fixture(t)
+  const cases = [
+    ['198.51.100.11', 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Mobile Safari/537.36', 'Chrome155', 'Android 14'],
+    ['198.51.100.12', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1', 'Safari18', 'iOS 18'],
+    ['198.51.100.13', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:132.0) Gecko/20100101 Firefox/132.0', 'Firefox132', 'Windows 10'],
+    ['198.51.100.14', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36 Edg/155.0.0.0', 'Edge155', 'Windows 10'],
+    ['198.51.100.15', 'Mozilla/5.0 (Linux; Android 13; 23013RK75C) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/116.0.0.0 Mobile Safari/537.36 MicroMessenger/8.0.49 Mobile Safari/537.36', '微信8', 'Android 13'],
+    ['198.51.100.16', 'Mozilla/5.0 (iPad; CPU OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1', 'Safari17', 'iPadOS 17'],
+    ['198.51.100.17', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36', 'Chrome155', 'macOS 10'],
+    ['198.51.100.18', '', '', ''],
+    ['198.51.100.19', 'Mozilla/5.0 (Linux; Android 14; SM-S918B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/25.0 Chrome/121.0.0.0 Mobile Safari/537.36', '三星浏览器25', 'Android 14']
+  ]
+  for (const [ip, ua] of cases) assert.equal((await post({}, ip, ua)).code, 201)
+  const adminItems = (await call(admin + '?status=approved')).items
+  assert.deepEqual(Object.fromEntries(adminItems.map(item => [item.id, [item.browser, item.device]])), Object.fromEntries(cases.map(([, , browser, device], i) => [i + 1, [browser, device]])))
+  assert.ok(!JSON.stringify(adminItems).includes('Mozilla'))
+  assert.ok(!JSON.stringify(adminItems).includes('AppleWebKit'))
+  const rows = db.prepare('SELECT * FROM comments').all()
+  assert.ok(rows.every(row => row.ip.startsWith('198.51.100.')))
+  assert.ok(rows.every(row => row.browser.length < 24 && row.device.length < 24))
+  const { items } = await call(publicList)
+  assert.equal(items.length, cases.length)
+  assert.ok(items.every(item => !('ip' in item) && !('legacyIp' in item)))
+  assert.ok(!JSON.stringify(items).includes('198.51.100.'))
+  const first = items.find(item => item.id === 1)
+  assert.equal(first.browser, 'Chrome155')
+  assert.equal(first.device, 'Android 14')
 })
 
 test('canonical IPv6, mapped IPv4, simultaneous cooldown and hourly cap', async t => {
