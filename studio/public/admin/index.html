@@ -54,7 +54,14 @@
         <div id="fields">
           <input id="title" aria-label="文章标题" placeholder="标题，留空取正文首行" autocomplete="off" maxlength="150">
           <details id="meta">
-            <summary>标签、分类与摘要</summary>
+            <summary>发布日期、标签、分类与摘要<span id="dayHint"></span></summary>
+            <div id="dayPicker">
+              <label>发布日期（北京时间，留空按发布时刻）
+                <input type="date" id="publishDay" min="1000-01-01">
+              </label>
+              <button type="button" id="clearDay" hidden>恢复为发布当天</button>
+            </div>
+            <p id="fixedDay" hidden></p>
             <label>标签<input id="tags" placeholder="用逗号分隔"></label>
             <label>分类<input id="categories" placeholder="用逗号分隔"></label>
             <label>摘要<textarea id="description" rows="2" maxlength="500" placeholder="可选"></textarea></label>

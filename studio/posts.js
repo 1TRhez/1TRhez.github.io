@@ -26,7 +26,8 @@ function draftFields(input) {
   if (typeof id !== 'string' || !/^[a-f0-9-]{36}$/.test(id) || !Number.isSafeInteger(version) || version < 0) fail(400, '草稿编号或版本无效')
   if (slug) checkSlug(text(slug, 80))
   if (sha && (!slug || !shaPattern.test(text(sha, 40)))) fail(400, '文章版本无效')
-  return { id, version, slug: slug || '', sha: sha || '', date: text(date || '', 40),
+  const publishDay = sha ? '' : text(input.publishDay ?? '', 10)
+  return { id, version, slug: slug || '', sha: sha || '', date: text(date || '', 40), publishDay,
     title: text(input.title, 150), body: text(input.body, 200000), description: text(input.description, 500),
     tags: labels(input.tags), categories: labels(input.categories) }
 }
@@ -141,7 +142,14 @@ export async function publish(request, env) {
     if (old.post.sha !== data.sha) conflict()
     Object.assign(meta, old.meta)
   }
-  const date = meta.date || new Date(Date.now() + 28800000).toISOString().slice(0, 19).replace('T', ' ')
+  const now = new Date(Date.now() + 28800000).toISOString()
+  const day = data.publishDay || now.slice(0, 10)
+  const parsed = new Date(day + 'T00:00:00Z')
+  if (!/^[1-9]\d{3}-\d{2}-\d{2}$/.test(day) || !Number.isFinite(parsed.getTime()) ||
+      parsed.toISOString().slice(0, 10) !== day || day > now.slice(0, 10)) {
+    fail(400, '请选择有效的发布日期，不能晚于今天（北京时间）')
+  }
+  const date = meta.date || `${day} ${now.slice(11, 19)}`
   const result = await github(env, filePath(slug), {
     message: `${data.sha ? '更新' : '发布'}：${data.title.trim()}`, branch: env.GITHUB_BRANCH,
     content: encode(renderPost(meta, data, date)), sha: data.sha || undefined

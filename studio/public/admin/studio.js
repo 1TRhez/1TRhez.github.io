@@ -72,7 +72,7 @@ function snapshot() {
   return {
     ...draft, title: $('title').value, body: $('body').value,
     tags: split($('tags').value), categories: split($('categories').value),
-    description: $('description').value
+    description: $('description').value, publishDay: draft.sha ? '' : $('publishDay').value
   }
 }
 
@@ -89,12 +89,31 @@ function navigate(next) {
   fit()
 }
 
+const today = () => new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10)
+function showDay() {
+  const day = $('publishDay').value
+  $('dayHint').textContent = day ? ` · ${day}` : ''
+  $('clearDay').hidden = !day
+  $('publishDay').max = today()
+}
+$('publishDay').onfocus = $('publishDay').oninput = showDay
+$('clearDay').onclick = () => {
+  $('publishDay').value = ''
+  showDay()
+  changed()
+}
+
 function openDraft(source = {}) {
   draft = { id: crypto.randomUUID(), version: 0, slug: '', sha: '', date: '', updatedAt: '', ...source }
   for (const key of ['title', 'body', 'description']) $(key).value = draft[key] || ''
   for (const key of ['tags', 'categories']) $(key).value = (draft[key] || []).join('，')
   $('kind').textContent = draft.slug ? `编辑 · ${draft.title || draft.slug}` : '新文章 · Markdown'
   $('meta').open = false
+  $('dayPicker').hidden = Boolean(draft.sha)
+  $('fixedDay').hidden = !draft.sha
+  $('fixedDay').textContent = `原发布日期：${draft.date.slice(0, 10)}（保留原链接和留言）`
+  $('publishDay').value = draft.sha ? '' : draft.publishDay || ''
+  showDay()
   dirty = conflict = false
   $('conflict').hidden = true
   savedLabel()
@@ -213,7 +232,10 @@ $('publish').onclick = () => run(async () => {
   const post = snapshot()
   post.title = headline(post)
   if (!post.body.trim() || !post.title) throw new Error('请先写下正文和标题')
-  if (!confirm(`确认${post.sha ? '更新' : '发布'}《${post.title}》？`)) return
+  showDay()
+  if (!post.sha && !$('publishDay').checkValidity()) throw new Error('请选择有效的发布日期，不能晚于今天（北京时间）')
+  const day = post.sha ? post.date.slice(0, 10) : post.publishDay || '现在'
+  if (!confirm(`确认${post.sha ? '更新' : '发布'}《${post.title}》？\n发布日期：${day}（北京时间）`)) return
   if (!await save()) return
   $('publish').textContent = '提交中…'
   try {

@@ -82,17 +82,33 @@ for (const storage of ['D1', 'R2']) test(`workerd: OAuth + ${storage} photos + G
   assert.equal((await admin('logout', 'POST', {}, blog)).status, 403)
   const id = crypto.randomUUID(), path = 'drafts/' + id
   const draft = { id, title: '你好: #1', body: '**中文**', tags: ['测试'], categories: [], description: '', version: 0 }
-  const saved = await (await admin(path, 'PUT', draft)).json()
+  const publishDay = storage === 'D1' ? '2024-02-29' : ''
+  const saved = await (await admin(path, 'PUT', { ...draft, publishDay })).json()
+  assert.equal(saved.publishDay, publishDay)
   assert.equal(saved.version, 1, JSON.stringify(saved))
   assert.equal((await admin(path, 'PUT', draft)).status, 409)
   assert.equal((await admin(path + '?version=2', 'DELETE')).status, 409)
+  for (const invalid of ['2025-02-29', '9999-12-31', '2024-13-10']) {
+    assert.equal((await admin('publish', 'POST', { ...saved, publishDay: invalid })).status, 400)
+  }
+  const start = Date.now()
   const result = await (await admin('publish', 'POST', saved)).json()
   assert.equal(result.commit, commit, JSON.stringify(result))
+  if (publishDay) {
+    assert.equal(result.date.slice(0, 10), publishDay)
+    assert.ok(result.url.includes('/2024/02/29/'))
+  } else {
+    const timestamp = Date.parse(result.date.replace(' ', 'T') + '+08:00')
+    assert.ok(timestamp >= start - 1000 && timestamp <= Date.now())
+  }
   assert.equal(result.slug, '你好-1')
   assert.equal((await (await admin('posts')).json()).items[0].title, draft.title)
   const source = await (await admin('posts/' + result.slug)).json()
   assert.equal(source.body.trim(), draft.body)
   assert.equal(source.title, draft.title)
+  assert.equal(source.date, result.date)
+  const update = await (await admin('publish', 'POST', { ...saved, ...source, publishDay: '2000-01-01' })).json()
+  assert.equal(update.date, result.date)
   assert.equal((await (await admin('status/' + commit)).json()).state, 'success')
   sha = 'c'.repeat(40)
   assert.equal((await admin('publish', 'POST', { ...saved, ...source })).status, 409)
