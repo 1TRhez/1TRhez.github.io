@@ -216,6 +216,9 @@ async function recallComment(env, data) {
     WHERE id=?1 AND path=?2 AND recall_hash=?3 AND created_ms>?4 AND is_owner=0 AND recalled=0
       AND status IN ('approved','pending') AND id=(SELECT max(id) FROM comments WHERE recall_hash=?3 AND path=?2)
     RETURNING id`).bind(data.id, path, hash, Date.now() - 120000).first()
+  if (row) {
+    try { await env.DB.prepare('DELETE FROM comment_reactions WHERE comment_id = ?').bind(row.id).all() } catch {}
+  }
   return row ? Response.json({ ok: true }) : error('只能撤回两分钟内自己最新的留言', 409)
 }
 
@@ -223,7 +226,41 @@ function positiveId(value) {
   return /^[1-9]\d*$/.test(value) && Number.isSafeInteger(+value)
 }
 
-async function list(env, params, admin) {
+async function reactionCounts(env, commentId) {
+  const row = await env.DB.prepare(`SELECT
+    coalesce(sum(CASE WHEN value = 1 THEN 1 ELSE 0 END), 0) AS likes,
+    coalesce(sum(CASE WHEN value = -1 THEN 1 ELSE 0 END), 0) AS dislikes
+    FROM comment_reactions WHERE comment_id = ?1`).bind(commentId).first()
+  return { likes: Number(row?.likes) || 0, dislikes: Number(row?.dislikes) || 0 }
+}
+
+// Anonymous thumbs up/down: no token, but every IP gets exactly one immutable
+// choice (like OR dislike) per visible ordinary comment.
+async function react(request, env, data) {
+  const path = pagePath(data.path)
+  if (!path || path === questionPath) return error('无效的点赞请求')
+  if (data.value !== 1 && data.value !== -1) return error('请选择点赞或点踩')
+  if (!Number.isSafeInteger(data.id) || data.id <= 0) return error('留言编号无效')
+  const ip = source(request.headers.get('CF-Connecting-IP'))
+  if (!ip || !(env.IP_SECRET?.length >= 32)) return error('留言服务暂不可用', 503)
+  const target = await env.DB.prepare(
+    "SELECT id, path FROM comments WHERE id = ?1 AND status = 'approved' AND recalled = 0 AND path <> ?2"
+  ).bind(data.id, questionKey).first()
+  if (!target || target.path !== path) return error('留言不存在或不可见', 404)
+  const viewer = await fingerprint(env.IP_SECRET, 'reaction:' + ip.key)
+  const inserted = await env.DB.prepare(`INSERT INTO comment_reactions (comment_id, ip_hash, value, created_ms)
+    VALUES (?1, ?2, ?3, ?4) ON CONFLICT(comment_id, ip_hash) DO NOTHING RETURNING value`)
+    .bind(data.id, viewer, data.value, Date.now()).first()
+  const counts = await reactionCounts(env, data.id)
+  if (inserted) return Response.json({ ok: true, reaction: inserted.value, ...counts }, { status: 201 })
+  const existing = await env.DB.prepare('SELECT value FROM comment_reactions WHERE comment_id = ?1 AND ip_hash = ?2')
+    .bind(data.id, viewer).first()
+  if (!existing) return error('操作失败，请稍后重试', 503)
+  if (existing.value === data.value) return Response.json({ ok: true, reaction: existing.value, ...counts })
+  return Response.json({ error: '每个 IP 对同一条评论只能点赞或点踩一次', reaction: existing.value, ...counts }, { status: 409 })
+}
+
+async function list(env, params, admin, request) {
   const before = params.get('before')
   const status = admin ? params.get('status') : 'approved'
   const path = pagePath(params.get('path'))
@@ -263,6 +300,30 @@ async function list(env, params, admin) {
     ...(is_owner ? { owner: true } : {}),
     createdAt: new Date(created_ms).toISOString()
   }))
+  if (!admin && !wall && items.length) {
+    const ids = items.map(item => item.id)
+    const totals = (await env.DB.prepare(`SELECT comment_id,
+      coalesce(sum(CASE WHEN value = 1 THEN 1 ELSE 0 END), 0) AS likes,
+      coalesce(sum(CASE WHEN value = -1 THEN 1 ELSE 0 END), 0) AS dislikes
+      FROM comment_reactions WHERE comment_id IN (${ids.map((_, i) => '?' + (i + 1)).join(',')})
+      GROUP BY comment_id`).bind(...ids).all()).results
+    const counts = new Map(totals.map(row => [row.comment_id, { likes: Number(row.likes) || 0, dislikes: Number(row.dislikes) || 0 }]))
+    const viewer = source(request?.headers.get('CF-Connecting-IP'))
+    let votes = new Map()
+    if (viewer && env.IP_SECRET?.length >= 32) {
+      const hash = await fingerprint(env.IP_SECRET, 'reaction:' + viewer.key)
+      const rows = (await env.DB.prepare(`SELECT comment_id, value FROM comment_reactions
+        WHERE ip_hash = ?1 AND comment_id IN (${ids.map((_, i) => '?' + (i + 2)).join(',')})`)
+        .bind(hash, ...ids).all()).results
+      votes = new Map(rows.map(row => [row.comment_id, row.value]))
+    }
+    for (const item of items) {
+      const count = counts.get(item.id) || { likes: 0, dislikes: 0 }
+      item.likes = count.likes
+      item.dislikes = count.dislikes
+      item.reaction = votes.get(item.id) === 1 || votes.get(item.id) === -1 ? votes.get(item.id) : 0
+    }
+  }
   const ready = env.TURNSTILE_SECRET && env.IP_SECRET?.length >= 32 && env.BLOG_ORIGIN
   return Response.json(admin ? { items } : { items, ...(wall ? { questions: true } : {}), siteKey: ready && env.TURNSTILE_SITE_KEY || '',
     cap: Boolean(capReady(env) && env.IP_SECRET?.length >= 32 && env.BLOG_ORIGIN) })
@@ -276,12 +337,14 @@ export async function comments(request, env) {
   const { method } = request
   try {
     if (method === 'GET' && (admin || pathname === '/api/comments')) {
-      return await list(env, searchParams, admin)
+      return await list(env, searchParams, admin, request)
     }
     if (item && !positiveId(item[1])) return error('无效的留言编号')
     if (item && method === 'DELETE') {
       const row = await env.DB.prepare('DELETE FROM comments WHERE id = ? RETURNING id').bind(+item[1]).first()
-      return row ? Response.json(row) : error('留言不存在', 404)
+      if (!row) return error('留言不存在', 404)
+      try { await env.DB.prepare('DELETE FROM comment_reactions WHERE comment_id = ?').bind(+item[1]).all() } catch {}
+      return Response.json(row)
     }
     if (!(method === 'POST' && (admin || pathname === '/api/comments')) && !(item && method === 'PATCH')) {
       return error('不支持的留言操作', 405)
@@ -295,6 +358,7 @@ export async function comments(request, env) {
         VALUES (?, '1TRhez', ?, ?, '', '', 'approved', 1) RETURNING id`).bind(path, body, Date.now()).first()
       return Response.json(row, { status: 201 })
     }
+    if (!item && data.action === 'react') return await react(request, env, data)
     if (!item && data.action === 'recall') return await recallComment(env, data)
     if (!item) return await submit(request, env, data)
     const fields = Object.keys(data)

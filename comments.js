@@ -36,6 +36,19 @@
       #post-comment .reader-meta .meta-icon {display:inline-flex;flex:none;width:1.05em;height:1.05em;opacity:.9}
       #post-comment .reader-meta .meta-icon svg {display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
       #post-comment .reader-meta button {font:inherit;padding:.15rem 0}
+      #post-comment .reaction-actions {display:inline-flex;align-items:center;flex-wrap:wrap;gap:.4em}
+      #post-comment .reader-meta .reaction-action {display:inline-flex;align-items:center;gap:.32em;width:auto;padding:.24em .62em;border:1px solid var(--light-grey,#ddd);border-radius:999px;background:transparent;color:var(--grey,#777);font:inherit;line-height:1.25;cursor:pointer;transition:color .18s,background .18s,border-color .18s}
+      #post-comment .reaction-action .reaction-icon {display:inline-flex;flex:none;width:1.05em;height:1.05em}
+      #post-comment .reaction-action .reaction-icon svg {display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+      #post-comment .reaction-action .reaction-count {min-width:1em;text-align:center;font-variant-numeric:tabular-nums}
+      #post-comment .reader-meta .reaction-action:hover:not(:disabled) {color:var(--theme-color,#17689d);border-color:rgba(73,177,245,.5);background:rgba(73,177,245,.08)}
+      #post-comment .reader-meta .reaction-action.active-like {color:#17689d;border-color:rgba(73,177,245,.5);background:rgba(73,177,245,.12)}
+      #post-comment .reader-meta .reaction-action.active-dislike {color:#c66b31;border-color:rgba(198,107,49,.45);background:rgba(198,107,49,.11)}
+      #post-comment .reader-meta .reaction-action:disabled {opacity:.58;cursor:default}
+      #post-comment .reader-meta .reaction-action[aria-pressed='true']:disabled {opacity:1}
+      [data-theme='dark'] #post-comment .reader-meta .reaction-action.active-like {color:#80ceff;border-color:rgba(128,206,255,.38);background:rgba(128,206,255,.12)}
+      [data-theme='dark'] #post-comment .reader-meta .reaction-action.active-dislike {color:#f3a579;border-color:rgba(243,165,121,.4);background:rgba(243,165,121,.12)}
+      #post-comment .reader-meta .reaction-note {font-size:.9em;color:var(--grey,#777)}
       #post-comment .answers {margin-left:clamp(.9rem,5vw,3.05rem)}
       #post-comment .answers[hidden] {display:none}
       #post-comment .answers .reader-icon {width:1.65rem;height:1.65rem;font-size:.82rem}
@@ -123,7 +136,9 @@
     windows: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7.5" height="7.5" rx="1"/><rect x="13" y="3.5" width="7.5" height="7.5" rx="1"/><rect x="3.5" y="13" width="7.5" height="7.5" rx="1"/><rect x="13" y="13" width="7.5" height="7.5" rx="1"/></svg>',
     phone: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M10.5 18.4h3"/></svg>',
     tablet: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2.5" width="16" height="19" rx="2.2"/><path d="M10.5 18.4h3"/></svg>',
-    monitor: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12.5" rx="2"/><path d="M8.5 20h7M12 16.5V20"/></svg>'
+    monitor: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12.5" rx="2"/><path d="M8.5 20h7M12 16.5V20"/></svg>',
+    like: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/></svg>',
+    dislike: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 14V2"/><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"/></svg>'
   }
   const browserIcon = label => /^Chrome/.test(label) ? 'chrome' : /^Safari/.test(label) ? 'safari' : 'browser'
   const deviceIcon = label => /^Windows(?! Phone)/.test(label) ? 'windows'
@@ -172,7 +187,9 @@
       } catch (error) { status.textContent = error.message }
       finally { withdrawing = action.disabled = false; refreshRecall() }
     }
-    if (target?.querySelector('button')) target.querySelector('button').after(action)
+    const anchor = target?.querySelector('.reply-action:not(.recall-action)')
+    if (anchor) anchor.after(action)
+    else if (target) target.append(action)
     else status.append(' ', action)
     expiryTimer = setTimeout(() => {
       readReceipt()
@@ -182,6 +199,62 @@
   }
   window.addEventListener('storage', event => { if (event.key === receiptKey) refreshRecall() })
   window.addEventListener('pageshow', refreshRecall)
+  function reactionButtons(item) {
+    const wrap = element('span', '', 'reaction-actions')
+    const note = element('span', '', 'reaction-note')
+    note.setAttribute('role', 'status')
+    const make = (kind, icon, title) => {
+      const button = element('button', '', `reaction-action reaction-${kind}`)
+      button.type = 'button'
+      button.title = title
+      const glyph = element('span', '', 'reaction-icon')
+      glyph.setAttribute('aria-hidden', 'true')
+      glyph.innerHTML = metaIcons[icon]
+      button.append(glyph, element('span', '', 'reaction-count'))
+      return button
+    }
+    const like = make('like', 'like', '匿名点赞，每个 IP 对每条评论只能点一次')
+    const dislike = make('dislike', 'dislike', '匿名点踩，每个 IP 对每条评论只能点一次')
+    let busy = false
+    function sync(fresh) {
+      if (fresh) {
+        item.likes = Number(fresh.likes) || 0
+        item.dislikes = Number(fresh.dislikes) || 0
+        item.reaction = fresh.reaction === 1 || fresh.reaction === -1 ? fresh.reaction : 0
+      }
+      like.classList.toggle('active-like', item.reaction === 1)
+      dislike.classList.toggle('active-dislike', item.reaction === -1)
+      like.setAttribute('aria-pressed', String(item.reaction === 1))
+      dislike.setAttribute('aria-pressed', String(item.reaction === -1))
+      like.setAttribute('aria-label', `点赞，当前 ${item.likes} 个赞`)
+      dislike.setAttribute('aria-label', `点踩，当前 ${item.dislikes} 个踩`)
+      like.querySelector('.reaction-count').textContent = String(item.likes)
+      dislike.querySelector('.reaction-count').textContent = String(item.dislikes)
+      like.disabled = dislike.disabled = busy || item.reaction !== 0
+    }
+    async function vote(value) {
+      if (busy || item.reaction !== 0) return
+      busy = true
+      note.textContent = ''
+      sync()
+      try {
+        const result = await call(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'react', path, id: item.id, value }) })
+        sync(result)
+      } catch (error) {
+        if (error.result?.reaction !== undefined) sync(error.result)
+        note.textContent = error.name === 'Error' ? error.message : '操作失败，请稍后再试'
+      } finally {
+        busy = false
+        sync()
+      }
+    }
+    like.onclick = () => vote(1)
+    dislike.onclick = () => vote(-1)
+    sync()
+    wrap.append(like, dislike, note)
+    return wrap
+  }
   function render(item, nested = false) {
     const note = element('div', '', 'reader-note')
     if (item.id) note.dataset.note = item.id
@@ -213,6 +286,9 @@
     if (item.location) meta.append(metaItem('location', `IP属地：${item.location}`))
     if (item.browser) meta.append(metaItem(browserIcon(item.browser), item.browser))
     if (item.device) meta.append(metaItem(deviceIcon(item.device), item.device))
+    if (item.id && typeof item.likes === 'number' && typeof item.dislikes === 'number' && typeof item.reaction === 'number') {
+      meta.append(reactionButtons(item))
+    }
     if (key && item.id) {
       const action = element('button', '回复', 'reply-action')
       action.type = 'button'
@@ -365,7 +441,11 @@
     const response = await fetch(url, { credentials: 'omit', cache: 'no-store',
       signal: AbortSignal.timeout(20000), ...options })
     const result = await response.json()
-    if (!response.ok) throw new Error(result.error || '留言服务暂不可用')
+    if (!response.ok) {
+      const failure = new Error(result.error || '留言服务暂不可用')
+      failure.result = result
+      throw failure
+    }
     return result
   }
 

@@ -17,6 +17,7 @@ function fixture(t) {
   db.exec(readFileSync(new URL('../studio/migrations/0005_replies.sql', import.meta.url), 'utf8'))
   db.exec(readFileSync(new URL('../studio/migrations/0006_recall.sql', import.meta.url), 'utf8'))
   db.exec(readFileSync(new URL('../studio/migrations/0007_comment_meta.sql', import.meta.url), 'utf8'))
+  db.exec(readFileSync(new URL('../studio/migrations/0009_comment_reactions.sql', import.meta.url), 'utf8'))
   t.after(() => db.close())
   const env = {
     BLOG_ORIGIN: 'https://blog.example', IP_SECRET: 'a'.repeat(32),
@@ -66,7 +67,7 @@ test('public submission ignores forged identity, exposes only IP region and join
   assert.equal(siteKey, 'sitekey')
   assert.equal(items.length, 1)
   const createdAt = new Date(items[0].createdAt).toISOString()
-  assert.deepEqual(items[0], { id: 1, path, name: '访客', body: '你好', reply: '', location: '上海', browser: 'Chrome155', device: 'Windows 10', createdAt })
+  assert.deepEqual(items[0], { id: 1, path, name: '访客', body: '你好', reply: '', location: '上海', browser: 'Chrome155', device: 'Windows 10', likes: 0, dislikes: 0, reaction: 0, createdAt })
   assert.ok(!JSON.stringify(items).includes('203.0.113'))
   assert.ok(!JSON.stringify(items).includes('Mozilla'))
   assert.ok(!('ip' in items[0]) && !('legacyIp' in items[0]))
@@ -105,6 +106,72 @@ test('legacy masked-IP locations are reduced to region in public; admin sees onl
   })
   assert.ok(adminItems.every(item => item.browser === '' && item.device === ''))
   assert.ok(!JSON.stringify(adminItems).includes('203.0.113.95'))
+})
+
+test('anonymous reactions are one immutable choice per IP and comment', async t => {
+  const { db, post, call } = fixture(t)
+  assert.equal((await post({ body: '第一条' }, '192.0.2.10')).code, 201)
+  assert.equal((await post({ body: '第二条' }, '192.0.2.11')).code, 201)
+  const react = (id, value, ip = '198.51.100.20') => call('/api/comments', 'POST', { action: 'react', path, id, value }, ip)
+  const listFrom = ip => call(publicList, 'GET', undefined, ip)
+  const counts = items => Object.fromEntries(items.map(({ id, likes, dislikes, reaction }) => [id, { likes, dislikes, reaction }]))
+
+  assert.deepEqual(counts((await listFrom('198.51.100.20')).items), {
+    1: { likes: 0, dislikes: 0, reaction: 0 }, 2: { likes: 0, dislikes: 0, reaction: 0 }
+  })
+  assert.deepEqual(await react(1, 1), { code: 201, ok: true, reaction: 1, likes: 1, dislikes: 0 })
+  // The same choice is idempotent; trying the opposite choice is rejected and adds nothing.
+  assert.deepEqual(await react(1, 1), { code: 200, ok: true, reaction: 1, likes: 1, dislikes: 0 })
+  const conflict = await react(1, -1)
+  assert.equal(conflict.code, 409)
+  assert.equal(conflict.reaction, 1)
+  assert.deepEqual([conflict.likes, conflict.dislikes], [1, 0])
+  assert.match(conflict.error, /只能点赞或点踩一次/)
+
+  assert.deepEqual(await react(1, -1, '198.51.100.21'), { code: 201, ok: true, reaction: -1, likes: 1, dislikes: 1 })
+  assert.deepEqual(await react(2, 1, '198.51.100.21'), { code: 201, ok: true, reaction: 1, likes: 1, dislikes: 0 })
+  assert.deepEqual(counts((await listFrom('198.51.100.20')).items), {
+    1: { likes: 1, dislikes: 1, reaction: 1 }, 2: { likes: 1, dislikes: 0, reaction: 0 }
+  })
+  assert.deepEqual(counts((await listFrom('198.51.100.21')).items), {
+    1: { likes: 1, dislikes: 1, reaction: -1 }, 2: { likes: 1, dislikes: 0, reaction: 1 }
+  })
+  assert.deepEqual(counts((await listFrom('198.51.100.22')).items), {
+    1: { likes: 1, dislikes: 1, reaction: 0 }, 2: { likes: 1, dislikes: 0, reaction: 0 }
+  })
+  assert.ok(!JSON.stringify((await listFrom('198.51.100.22')).items).includes('198.51.100'))
+  const rows = db.prepare('SELECT comment_id, ip_hash, value FROM comment_reactions ORDER BY comment_id, value').all()
+  assert.equal(rows.length, 3)
+  assert.ok(rows.every(row => row.ip_hash.length === 44 && !row.ip_hash.includes('198.51.100')))
+})
+
+test('reactions require a visible ordinary comment and are cleaned up on delete or recall', async t => {
+  const { db, post, call } = fixture(t)
+  assert.equal((await post({}, '192.0.2.30')).code, 201)
+  assert.equal((await post({ name: 'TR' }, '192.0.2.31')).code, 201)
+  assert.equal((await post({ recallKey: 'b'.repeat(64) }, '192.0.2.32')).code, 201)
+  const react = (id, value, ip = '198.51.100.40', pathName = path) => call('/api/comments', 'POST', { action: 'react', path: pathName, id, value }, ip)
+  const reactionCount = id => db.prepare('SELECT count(*) AS n FROM comment_reactions WHERE comment_id=?').get(id).n
+
+  for (const value of [0, 2, '1', null, undefined]) assert.equal((await react(1, value)).code, 400)
+  for (const id of [0, -1, 1.5, '1', null, undefined]) assert.equal((await react(id, 1)).code, 400)
+  assert.equal((await react(999, 1)).code, 404)
+  assert.equal((await react(1, 1, '198.51.100.40', '/other/')).code, 404)
+  assert.equal((await react(1, 1, '198.51.100.40', '/about/questions/')).code, 400)
+  assert.equal((await react(1, 1, '198.51.100.40', null)).code, 400)
+  assert.equal((await react(2, 1)).code, 404)
+  assert.equal((await react(1, 1, '')).code, 503)
+
+  assert.equal((await react(1, 1)).code, 201)
+  assert.equal((await react(3, 1)).code, 201)
+  assert.equal(reactionCount(1), 1)
+  assert.equal(reactionCount(3), 1)
+  assert.equal((await call(admin + '/1', 'DELETE')).code, 200)
+  assert.equal(reactionCount(1), 0)
+  assert.equal(reactionCount(3), 1)
+  assert.equal((await call('/api/comments', 'POST', { action: 'recall', path, id: 3, recallKey: 'b'.repeat(64) })).code, 200)
+  assert.equal(reactionCount(3), 0)
+  assert.deepEqual((await call(admin + '?status=approved')).items.map(item => item.id), [])
 })
 
 test('reserved nicknames queue; ordinary replies reference only approved same-page parents', async t => {
