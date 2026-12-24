@@ -31,6 +31,9 @@
       #post-comment .reader-text {white-space:pre-wrap;margin:.2rem 0}
       #post-comment .owner-tag {display:inline-block;vertical-align:middle;margin-left:.5em;background:#17689d;color:#fff;font-size:12px;line-height:1.45;padding:0 .42em;border-radius:4px}
       #post-comment .reader-meta {display:flex;align-items:center;gap:.85em;flex-wrap:wrap;font-size:.84em;color:var(--grey,#777)}
+      #post-comment .reader-meta .meta-item {display:inline-flex;align-items:center;gap:.32em;white-space:nowrap}
+      #post-comment .reader-meta .meta-icon {display:inline-flex;flex:none;width:1.05em;height:1.05em;opacity:.9}
+      #post-comment .reader-meta .meta-icon svg {display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
       #post-comment .reader-meta button {font:inherit;padding:.15rem 0}
       #post-comment .answers {margin-left:clamp(.9rem,5vw,3.05rem)}
       #post-comment .answers[hidden] {display:none}
@@ -44,7 +47,7 @@
       <div class="reply-context" hidden><span></span> <button class="reply-action" type="button">取消回复</button></div>
       <label>昵称<span class="name-warning" role="status" hidden>就你也想冒充我o.O?</span><input type="text" required maxlength="24" autocomplete="nickname" placeholder="怎么称呼你？"></label>
       <label>留言内容<textarea required maxlength="2000" rows="4" placeholder="写下你的想法…"></textarea></label>
-      <small>无需注册。留言将公开昵称、脱敏 IP 前缀和大致地区。昵称可重名，请认准「站长」标识。请勿填写隐私信息。</small>
+      <small>无需注册。留言将公开昵称、IP 属地（不显示具体 IP）、浏览器与设备标识和留言内容。昵称可重名，请认准「站长」标识。请勿填写隐私信息。</small>
       <div class="send-row"><button type="submit" disabled>发送留言</button><span class="verify-state" role="status"></span><div class="verification"></div></div>
       <div class="send-status" role="status"></div>
     </form>
@@ -93,6 +96,22 @@
     node.textContent = text
     return node
   }
+
+  // Static icon set only; labels always come from textContent.
+  const metaIcons = {
+    location: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12Z"/><circle cx="12" cy="9" r="2.4"/></svg>',
+    browser: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.5 4 5.5 4 9s-1.4 6.5-4 9c-2.6-2.5-4-5.5-4-9s1.4-6.5 4-9Z"/></svg>',
+    chrome: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.2"/><path d="M12 3v5.8M3.4 16.6l5-2.9M20.6 16.6l-5-2.9"/></svg>',
+    safari: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m16.2 7.8-2.4 6-6 2.4 2.4-6Z"/></svg>',
+    windows: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7.5" height="7.5" rx="1"/><rect x="13" y="3.5" width="7.5" height="7.5" rx="1"/><rect x="3.5" y="13" width="7.5" height="7.5" rx="1"/><rect x="13" y="13" width="7.5" height="7.5" rx="1"/></svg>',
+    phone: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M10.5 18.4h3"/></svg>',
+    tablet: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2.5" width="16" height="19" rx="2.2"/><path d="M10.5 18.4h3"/></svg>',
+    monitor: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12.5" rx="2"/><path d="M8.5 20h7M12 16.5V20"/></svg>'
+  }
+  const browserIcon = label => /^Chrome/.test(label) ? 'chrome' : /^Safari/.test(label) ? 'safari' : 'browser'
+  const deviceIcon = label => /^Windows(?! Phone)/.test(label) ? 'windows'
+    : /^(?:iOS|Android|HarmonyOS|Windows Phone)/.test(label) ? 'phone'
+      : /^iPadOS/.test(label) ? 'tablet' : 'monitor'
 
   const records = new Map(), folded = new Set()
   const receiptKey = 'mojian:recall:' + decodeURI(path).normalize('NFC').replace(/index\.html$/, '').replace(/\/?$/, '/')
@@ -165,8 +184,18 @@
     }
     text.append(item.body)
     const meta = element('div', '', 'reader-meta')
+    const metaItem = (icon, label) => {
+      const tag = element('span', '', 'meta-item')
+      const glyph = element('span', '', 'meta-icon')
+      glyph.setAttribute('aria-hidden', 'true')
+      glyph.innerHTML = metaIcons[icon] || metaIcons.browser
+      tag.append(glyph, document.createTextNode(label))
+      return tag
+    }
     if (item.createdAt) meta.append(element('span', new Date(item.createdAt).toLocaleString('zh-CN', { dateStyle:'short', timeStyle:'short' })))
-    if (item.location) meta.append(element('span', item.location))
+    if (item.location) meta.append(metaItem('location', `IP属地：${item.location}`))
+    if (item.browser) meta.append(metaItem(browserIcon(item.browser), item.browser))
+    if (item.device) meta.append(metaItem(deviceIcon(item.device), item.device))
     if (key && item.id) {
       const action = element('button', '回复', 'reply-action')
       action.type = 'button'

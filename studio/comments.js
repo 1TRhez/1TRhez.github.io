@@ -17,18 +17,36 @@ function clean(value) {
   return typeof value === 'string' ? value.trim().replace(/\r\n?/g, '\n') : ''
 }
 
+// New records store only the region in `location`. Older records may still start
+// with a masked IP prefix ("203.0.113.* · 上海"). Normalize the public value to
+// the region and keep the old prefix only for the admin view (as legacyIp).
+const legacyLocation = /^(\d{1,3}(?:\.\d{1,3}){2}\.\*|[0-9a-f:]+:\*)(?:\s+·\s+(.*))?$/i
+
+function regionOnly(value) {
+  if (typeof value !== 'string') return ''
+  const text = value.trim()
+  const legacy = text.match(legacyLocation)
+  return legacy ? (legacy[2] || '').trim() : text
+}
+
+function legacyMask(value) {
+  if (typeof value !== 'string') return ''
+  const legacy = value.trim().match(legacyLocation)
+  return legacy ? legacy[1] : ''
+}
+
 function ipv4(address) {
   const parts = address.split('.')
   if (parts.length !== 4 || parts.some(p => !/^\d{1,3}$/.test(p) || +p > 255)) return null
   return parts.map(Number)
 }
 
-// Canonicalize compressed IPv6 before masking, including IPv4-mapped addresses.
+// Canonicalize compressed IPv6 before hashing, including IPv4-mapped addresses.
 function source(address) {
   if (!address) return null
   if (!address.includes(':')) {
     const bytes = ipv4(address)
-    return bytes && { key: bytes.join('.'), mask: bytes.slice(0, 3).join('.') + '.*' }
+    return bytes && { key: bytes.join('.') }
   }
   if (address.includes('.')) {
     const start = address.lastIndexOf(':') + 1
@@ -49,7 +67,70 @@ function source(address) {
     return source([words[6] >> 8, words[6] & 255, words[7] >> 8, words[7] & 255].join('.'))
   }
   const parts = words.map(w => w.toString(16))
-  return { key: parts.join(':'), mask: parts.slice(0, 3).join(':') + ':*' }
+  return { key: parts.join(':') }
+}
+
+// Reduce a browser User-Agent to short labels such as "Chrome155" and "Windows 10".
+// Only these normalized labels are stored, never the raw User-Agent string.
+function describeUserAgent(value) {
+  const ua = typeof value === 'string' ? value.slice(0, 1024) : ''
+  if (!ua.trim()) return { browser: '', device: '' }
+  const major = version => version ? version.replace('_', '.').split('.')[0] : ''
+  let browser = '其他浏览器'
+  const browsers = [
+    [/MicroMessenger\/(\d+(?:\.\d+)?)/i, '微信'],
+    [/MQQBrowser\/(\d+)/i, 'QQ浏览器'],
+    [/\bQQ\/(\d+)/i, 'QQ'],
+    [/Weibo/i, '微博'],
+    [/AlipayClient/i, '支付宝'],
+    [/DingTalk/i, '钉钉'],
+    [/\bEdg(?:e|A|iOS)?\/(\d+)/i, 'Edge'],
+    [/OPR\/(\d+)/i, 'Opera'],
+    [/OPiOS\/(\d+)/i, 'Opera'],
+    [/FxiOS\/(\d+)/i, 'Firefox'],
+    [/Firefox\/(\d+)/i, 'Firefox'],
+    [/UCBrowser\/(\d+)/i, 'UC浏览器'],
+    [/Quark\/(\d+)/i, '夸克'],
+    [/SamsungBrowser\/(\d+)/i, '三星浏览器'],
+    [/Vivaldi\/(\d+)/i, 'Vivaldi'],
+    [/YaBrowser\/(\d+)/i, 'Yandex'],
+    [/HuaweiBrowser\/(\d+)/i, '华为浏览器'],
+    [/MiuiBrowser\/(\d+)/i, '小米浏览器'],
+    [/VivoBrowser\/(\d+)/i, 'vivo浏览器'],
+    [/HeyTapBrowser\/(\d+)/i, 'OPPO浏览器'],
+    [/SogouMobileBrowser\/(\d+)/i, '搜狗浏览器'],
+    [/DuckDuckGo\/(\d+)/i, 'DuckDuckGo'],
+    [/baiduboxapp/i, '百度'],
+    [/CriOS\/(\d+)/i, 'Chrome'],
+    [/Chrome\/(\d+)/i, 'Chrome'],
+    [/Version\/(\d+(?:\.\d+)?).*Safari\//i, 'Safari'],
+    [/Safari\//i, 'Safari']
+  ]
+  for (const [pattern, label] of browsers) {
+    const match = ua.match(pattern)
+    if (match) {
+      browser = label + major(match[1] || '')
+      break
+    }
+  }
+  let device = '其他设备'
+  const windowsPhone = /Windows Phone(?: OS)? ([\d.]+)/i.exec(ua)
+  const apple = /(iPad|iPhone|iPod).*? OS ([\d_]+)/.exec(ua)
+  const harmony = /(?:Open)?HarmonyOS(?:\s+([\d.]+))?/i.exec(ua)
+  const android = /Android(?:\s+([\d.]+))?/i.exec(ua)
+  const windows = /Windows NT ([\d.]+)/.exec(ua)
+  const mac = /Mac OS X ([\d_]+)/.exec(ua)
+  if (windowsPhone) device = 'Windows Phone'
+  else if (harmony) device = 'HarmonyOS' + (harmony[1] ? ' ' + major(harmony[1]) : '')
+  else if (apple) {
+    const version = major(apple[2])
+    device = (apple[1] === 'iPad' ? 'iPadOS' : 'iOS') + (version ? ' ' + version : '')
+  } else if (android) device = 'Android' + (android[1] ? ' ' + major(android[1]) : '')
+  else if (windows) device = { '10.0': 'Windows 10', '6.3': 'Windows 8.1', '6.2': 'Windows 8', '6.1': 'Windows 7', '6.0': 'Windows Vista', '5.1': 'Windows XP' }[windows[1]] || 'Windows'
+  else if (/CrOS/.test(ua)) device = 'ChromeOS'
+  else if (mac) device = 'macOS' + (major(mac[1]) ? ' ' + major(mac[1]) : '')
+  else if (/Linux/.test(ua)) device = 'Linux'
+  return { browser, device }
 }
 
 async function fingerprint(secret, address) {
@@ -99,19 +180,20 @@ async function submit(request, env, data) {
       !await verify(env, data.token)) return error('验证未通过，请重新验证', 403)
 
   const region = request.cf?.region || request.cf?.country
-  const location = region ? `${ip.mask} · ${region}` : ip.mask
+  const location = typeof region === 'string' ? region.trim() : ''
+  const userAgent = describeUserAgent(request.headers.get('User-Agent'))
   const hash = await fingerprint(env.IP_SECRET, ip.key)
   const recall = validKey(data.recallKey) ? await fingerprint(env.IP_SECRET, 'recall:' + path + ':' + data.recallKey) : null
   const now = Date.now()
   // One write statement so simultaneous requests cannot both pass the check.
   const row = await env.DB.prepare(`
-    INSERT INTO comments (path, name, body, created_ms, location, ip_hash, status, parent_id, recall_hash)
-    SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9
+    INSERT INTO comments (path, name, body, created_ms, location, ip_hash, status, parent_id, recall_hash, ip, browser, device)
+    SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12
     WHERE NOT EXISTS (SELECT 1 FROM comments WHERE ip_hash = ?6 AND created_ms > ?4 - 30000)
       AND (?8 IS NULL OR EXISTS (SELECT 1 FROM comments WHERE id=?8 AND path=?1 AND status='approved'))
       AND (SELECT count(*) FROM comments WHERE ip_hash = ?6 AND created_ms > ?4 - 3600000) < 10
     RETURNING id
-  `).bind(path, name, body, now, location, hash, status, parent, recall).first()
+  `).bind(path, name, body, now, location, hash, status, parent, recall, ip.key, userAgent.browser, userAgent.device).first()
   if (!row && parent && !await env.DB.prepare("SELECT id FROM comments WHERE id=? AND path=? AND status='approved'").bind(parent, path).first()) return error('原留言已不可见，请取消回复后重试', 409)
   if (!row) return error('留言过于频繁，每 30 秒限一条，每小时最多 10 条', 429)
   return Response.json(recall ? { status, id: row.id, expiresAt: now + 120000 } : { status }, { status: 201 })
@@ -123,7 +205,7 @@ async function recallComment(env, data) {
   if (!path || !validKey(data.recallKey) || !Number.isSafeInteger(data.id) || data.id <= 0 || !(env.IP_SECRET?.length >= 32)) return error('撤回凭证无效', 400)
   const hash = await fingerprint(env.IP_SECRET, 'recall:' + path + ':' + data.recallKey)
   // Keep only a hidden rate-limit record so withdrawing cannot reset the cooldown.
-  const row = await env.DB.prepare(`UPDATE comments SET recalled=1, status='spam', name='', body='', location='', reply='', parent_id=NULL
+  const row = await env.DB.prepare(`UPDATE comments SET recalled=1, status='spam', name='', body='', location='', reply='', parent_id=NULL, ip='', browser='', device=''
     WHERE id=?1 AND path=?2 AND recall_hash=?3 AND created_ms>?4 AND is_owner=0 AND recalled=0
       AND status IN ('approved','pending') AND id=(SELECT max(id) FROM comments WHERE recall_hash=?3 AND path=?2)
     RETURNING id`).bind(data.id, path, hash, Date.now() - 120000).first()
@@ -144,14 +226,20 @@ async function list(env, params, admin) {
   const args = [status, before === null ? Number.MAX_SAFE_INTEGER : +before]
   if (!admin) args.push(path)
   const { results } = await env.DB.prepare(`
-    SELECT c.id, c.path, c.name, c.body, c.created_ms, c.location, c.reply, c.is_owner,
+    SELECT c.id, c.path, c.name, c.body, c.created_ms, c.location, c.ip, c.browser, c.device, c.reply, c.is_owner,
       c.parent_id, p.name AS parent_name, substr(p.body,1,60) AS excerpt
     FROM comments c LEFT JOIN comments p ON p.id=c.parent_id AND p.path=c.path AND p.status='approved'
     WHERE c.recalled=0 AND c.status = ? AND c.id < ? ${admin ? '' : 'AND c.path = ?'} ORDER BY c.id DESC LIMIT 30
   `).bind(...args).all()
-  const items = results.map(({ created_ms, is_owner, parent_id, parent_name, excerpt, ...item }) => ({
+  const items = results.map(({ created_ms, is_owner, parent_id, parent_name, excerpt, location, ip, browser, device, ...item }) => ({
     ...(parent_id ? { parentId: parent_id, parentName: parent_name, excerpt } : {}),
-    ...item, ...(is_owner ? { owner: true } : {}), createdAt: new Date(created_ms).toISOString()
+    ...item,
+    location: regionOnly(location),
+    browser: typeof browser === 'string' ? browser : '',
+    device: typeof device === 'string' ? device : '',
+    ...(admin ? { ip: typeof ip === 'string' ? ip : '', legacyIp: legacyMask(location) } : {}),
+    ...(is_owner ? { owner: true } : {}),
+    createdAt: new Date(created_ms).toISOString()
   }))
   const ready = env.TURNSTILE_SECRET && env.IP_SECRET?.length >= 32 && env.BLOG_ORIGIN
   return Response.json(admin ? { items } : { items, siteKey: ready && env.TURNSTILE_SITE_KEY || '',

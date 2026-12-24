@@ -59,6 +59,8 @@ aside {background:var(--mint); padding:12px; border-radius:14px; margin:12px 0; 
 #items .paper {padding:20px}
 #items .row {flex-wrap:wrap}
 #items p {white-space:pre-wrap}
+#items .comment-meta {display:flex; flex-wrap:wrap; align-items:center; gap:4px 14px; margin:5px 0 10px; color:var(--muted); font-size:.8rem; line-height:1.65}
+#items .comment-meta .comment-ip {color:var(--ink); font-weight:600}
 #items button {color:var(--jade); background:#f0f5ef}
 #items button.danger {color:#9e4323; background:#fff0e7}
 #toast {position:fixed; top:max(10px,env(safe-area-inset-top)); left:50%; transform:translateX(-50%); background:var(--ink); color:white; padding:12px 18px; border-radius:14px; font-size:.9rem; width:max-content; max-width:90%; box-shadow:0 4px 16px #0002}

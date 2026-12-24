@@ -62,6 +62,7 @@ for (const storage of ['D1', 'R2']) test(`workerd: OAuth + ${storage} photos + G
     const raw = data instanceof Uint8Array
     return mf.dispatchFetch(origin + path, { method, redirect: 'manual', headers: {
       Origin: from, Cookie: cookie, 'CF-Connecting-IP': '203.0.113.9',
+      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/155.0.0.0 Safari/537.36',
       ...(data === undefined ? {} : { 'Content-Type': raw ? 'image/jpeg' : 'application/json' })
     }, body: raw ? data : JSON.stringify(data) })
   }
@@ -151,6 +152,15 @@ for (const storage of ['D1', 'R2']) test(`workerd: OAuth + ${storage} photos + G
   assert.equal((await admin('comments/1', 'PATCH', { reply: '收到' })).status, 200)
   const list = await (await call(endpoint, 'GET', undefined, blog)).json()
   assert.equal(list.items[0].reply, '收到')
+  assert.equal(list.items[0].browser, 'Chrome155')
+  assert.equal(list.items[0].device, 'Windows 10')
+  assert.ok(!JSON.stringify(list.items).includes('203.0.113.9'))
+  const adminList = await (await admin('comments?status=approved')).json()
+  const visitor = adminList.items.find(item => item.id === 1)
+  assert.equal(visitor.ip, '203.0.113.9')
+  assert.equal(visitor.legacyIp, '')
+  assert.equal(visitor.browser, 'Chrome155')
+  assert.equal(visitor.device, 'Windows 10')
   assert.equal((await admin('comments', 'POST', { path: '/post/', body: '欢迎' })).status, 201)
   assert.equal((await (await call(endpoint, 'GET', undefined, blog)).json()).items[0].owner, true)
   assert.equal((await admin('logout', 'POST')).status, 200)
