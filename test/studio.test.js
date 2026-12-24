@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import { build } from 'esbuild'
+import { options } from '../studio/bundle.js'
 import { Miniflare, Response, convertV4MiniflareOptions } from 'miniflare'
 import { parsePost, renderPost } from '../studio/posts.js'
 
@@ -20,13 +21,14 @@ test('existing Markdown preserves front matter, formulas and Chinese paths', () 
 })
 
 for (const storage of ['D1', 'R2']) test(`workerd: OAuth + ${storage} photos + GitHub publication + anonymous comments`, async t => {
-  const bundle = await build({ entryPoints: ['studio/worker.js'], write: false, bundle: true, format: 'esm', platform: 'browser' })
+  const bundle = await build({ ...options, write: false })
   let content, userId = 42, sha = 'a'.repeat(40)
   const commit = 'b'.repeat(40)
   const mf = new Miniflare(convertV4MiniflareOptions({
     modules: true, script: bundle.outputFiles[0].text, compatibilityDate: '2026-06-01',
-    d1Databases: ['DB'], r2Buckets: storage === 'R2' ? ['IMAGES'] : [],
-    bindings: { BLOG_ORIGIN: blog, GITHUB_CLIENT_ID: 'example', GITHUB_CLIENT_SECRET: 'test', GITHUB_OWNER_ID: '42', GITHUB_REPO: 'owner/repo', GITHUB_TOKEN: 'test', GITHUB_BRANCH: 'main', IP_SECRET: 'x'.repeat(32), TURNSTILE_SECRET: 'test', TURNSTILE_SITE_KEY: 'public' },
+    compatibilityFlags: ['nodejs_compat'],
+    d1Databases: ['DB', 'CAP_DB'], r2Buckets: storage === 'R2' ? ['IMAGES'] : [],
+    bindings: { CAP_SECRET: 'c'.repeat(64), BLOG_ORIGIN: blog, GITHUB_CLIENT_ID: 'example', GITHUB_CLIENT_SECRET: 'test', GITHUB_OWNER_ID: '42', GITHUB_REPO: 'owner/repo', GITHUB_TOKEN: 'test', GITHUB_BRANCH: 'main', IP_SECRET: 'x'.repeat(32), TURNSTILE_SECRET: 'test', TURNSTILE_SITE_KEY: 'public' },
     async outboundService(request) {
       const url = new URL(request.url)
       if (url.hostname === 'challenges.cloudflare.com') return Response.json({ success: true, hostname: 'blog.example.com', action: 'comment' })
@@ -118,6 +120,13 @@ for (const storage of ['D1', 'R2']) test(`workerd: OAuth + ${storage} photos + G
     assert.equal((await (await call(new URL(max.url).pathname)).arrayBuffer()).byteLength, 524288)
   }
   const endpoint = '/api/comments?path=/post/'
+  const challenge = await call('/api/cap/challenge', 'POST', {}, blog)
+  assert.equal(challenge.status, 200)
+  assert.equal(challenge.headers.get('access-control-allow-origin'), blog)
+  assert.ok((await challenge.json()).token)
+  assert.equal((await call('/api/cap/redeem', 'POST', {}, blog)).status, 403)
+  assert.equal((await call('/api/cap/challenge', 'POST', {})).status, 403)
+  assert.equal((await (await call(endpoint, 'GET', undefined, blog)).json()).cap, true)
   assert.equal((await call(endpoint)).status, 403)
   const preflight = await call(endpoint, 'OPTIONS', undefined, blog)
   assert.equal(preflight.headers.get('access-control-allow-origin'), blog)

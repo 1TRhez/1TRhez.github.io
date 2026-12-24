@@ -1,4 +1,6 @@
 import { auth, logout, requireOwner } from './auth.js'
+import { cap } from './cap.js'
+const publicRoute = path => ['/api/comments', '/api/cap/challenge', '/api/cap/redeem'].includes(path)
 import { comments } from './comments.js'
 import { bounded, fail, HttpError, json } from './http.js'
 import { deletePost, drafts, posts, publish, status } from './posts.js'
@@ -40,9 +42,10 @@ async function media(env, key, method) {
 async function route(request, env, url) {
   const { pathname, origin } = url, { method } = request
   const from = request.headers.get('Origin')
-  if (pathname === '/api/comments') {
+  if (publicRoute(pathname)) {
     if (!from || from !== env.BLOG_ORIGIN) fail(403, '来源不允许')
     if (method === 'OPTIONS') return new Response(null, { status: 204 })
+    if (pathname !== '/api/comments') return cap(await bounded(request, 131072), env, pathname)
     if (method === 'POST' && !isJson(request)) fail(415, '需要 JSON 请求')
     return comments(await bounded(request, 32768), env)
   }
@@ -93,7 +96,7 @@ export default {
     }
     response.headers.set('Cache-Control', 'no-store')
     response.headers.set('X-Content-Type-Options', 'nosniff')
-    if (url.pathname === '/api/comments' && request.headers.get('Origin') === env.BLOG_ORIGIN) {
+    if (publicRoute(url.pathname) && request.headers.get('Origin') === env.BLOG_ORIGIN) {
       response.headers.set('Vary', 'Origin')
       response.headers.set('Access-Control-Allow-Origin', env.BLOG_ORIGIN)
       response.headers.set('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')

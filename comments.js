@@ -80,6 +80,7 @@
   body.oninput = () => {
     if (!started && key && body.value.trim()) {
       started = true
+      if (key === 'cap') return mountCap()
       badge.textContent = '正在验证…'
       verification(key)
     }
@@ -233,6 +234,51 @@
     refreshRecall()
   }
 
+  async function mountCap() {
+    const asset = file => new URL('/vendor/' + file, api).href
+    const loadScript = file => new Promise((resolve, reject) => {
+      const script = document.createElement('script')
+      script.src = asset(file)
+      script.onload = resolve
+      script.onerror = reject
+      document.head.append(script)
+    })
+    try {
+      window.CAP_CUSTOM_WASM_URL = asset('wasm-hashes.min.js')
+      await loadScript('cap.min.js')
+      const widget = document.createElement('cap-widget')
+      widget.id = 'comment-cap'
+      widget.style.cssText = 'display:none;--cap-border-radius:14px;--cap-color:var(--font-color,#263747);--cap-background:var(--card-bg,#fff);--cap-spinner-color:var(--theme-color,#49b1f5)'
+      widget.setAttribute('data-cap-api-endpoint', new URL('/api/cap/', api).href)
+      for (const [key, value] of Object.entries({ 'initial-state':'人机验证', 'verifying-label':'正在验证…', 'solved-label':'验证通过', 'error-label':'验证失败', 'retry-label':'重试', 'slow-label':'请稍候…' })) {
+        widget.setAttribute('data-cap-i18n-' + key, value)
+      }
+      widget.addEventListener('error', () => {
+        status.textContent = '验证未完成，请重试。'
+        submit.disabled = false
+      })
+      widget.addEventListener('solve', () => { submit.disabled = false })
+      find('.verification').append(widget)
+      submit.dataset.capFloating = '#comment-cap'
+      submit.addEventListener('click', event => {
+        if (sending || withdrawing || !form.reportValidity() || !body.value.trim() || !name.value.trim()) {
+          event.preventDefault()
+          event.stopImmediatePropagation()
+          if (!sending && !withdrawing) status.textContent = '请填写昵称和留言内容。'
+          return
+        }
+        if (!submit.dataset.capToken) {
+          status.textContent = ''
+          submit.disabled = true
+        }
+      }, true)
+      await loadScript('cap-floating.min.js')
+      submit.disabled = false
+    } catch {
+      status.textContent = '验证组件加载失败，请刷新页面重试。'
+    }
+  }
+
   function authorize(value) {
     token = value
     badge.textContent = value ? '✓ 验证通过' : '正在验证…'
@@ -279,13 +325,14 @@
     url.searchParams.set('path', path)
     if (before) url.searchParams.set('before', before)
     try {
-      const { items, siteKey } = await call(url)
+      const { items, siteKey, cap } = await call(url)
       if (id !== loadId) return
-      if (!siteKey && !items.length && !before) return
+      if (!cap && !siteKey && !items.length && !before) return
       if (!root.isConnected) post.append(root)
-      form.hidden = !siteKey
-      form.style.display = siteKey ? '' : 'none'
-      key = siteKey
+      key = cap ? 'cap' : siteKey
+      form.hidden = !key
+      form.style.display = key ? '' : 'none'
+      if (key && body.value) body.oninput()
       if (!before) records.clear()
       for (const item of items) records.set(item.id, item)
       renderThreads()
@@ -304,6 +351,7 @@
   more.onclick = load
   form.onsubmit = async event => {
     event.preventDefault()
+    if (key === 'cap') token = submit.dataset.capToken ? 'cap:' + submit.dataset.capToken : ''
     if (!token || sending || withdrawing) return
     sending = submit.disabled = more.disabled = name.readOnly = body.readOnly = true
     status.textContent = '正在发送…'
@@ -331,13 +379,22 @@
     } finally {
       sending = more.disabled = name.readOnly = body.readOnly = false
       refreshRecall()
-      authorize('')
-      if (!body.value && widgetId !== undefined) {
+      if (key === 'cap') {
+        token = ''
+        delete submit.dataset.capToken
+        delete submit.dataset.capProgress
+        find('cap-widget').reset()
+        submit.disabled = false
+      } else if (!body.value && widgetId !== undefined) {
+        authorize('')
         window.turnstile.remove(widgetId)
         widgetId = undefined
         started = false
         badge.textContent = ''
-      } else window.turnstile.reset(widgetId)
+      } else {
+        authorize('')
+        window.turnstile.reset(widgetId)
+      }
     }
   }
   load()
