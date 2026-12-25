@@ -71,7 +71,8 @@
       #post-comment .question-card div {white-space:pre-wrap;overflow-wrap:anywhere}
       #post-comment .question-card div + b {display:block;margin-top:.75rem}
       #post-comment .question-box [hidden] {display:none}
-      #post-comment .question-box cap-widget {max-width:100%;--cap-widget-width:min(100%, 230px)}
+      #post-comment .question-box .verification:not(:empty) {flex:0 0 min(100%, 230px);min-width:0}
+      #post-comment .question-box cap-widget {display:block;width:100%;--cap-widget-width:100%}
       @media (prefers-reduced-motion:no-preference) { #post-comment .question-wall {scroll-behavior:smooth} }
     </style>
     <div class="comment-head"><div class="comment-headline">留言</div></div>
