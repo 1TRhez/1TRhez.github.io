@@ -455,6 +455,7 @@ function commentCard(item) {
   else meta.append(el('span', '完整 IP：未记录（旧记录）', 'comment-ip'))
   if (item.browser) meta.append(el('span', `浏览器：${item.browser}`))
   if (item.device) meta.append(el('span', `设备：${item.device}`))
+  if (item.website) meta.append(el('span', `网站 / 头像：${item.website}`, 'comment-ip'))
   meta.append(el('span', timestamp(item.createdAt)))
   card.append(el('strong', item.owner ? `站主 · ${item.name}` : item.name), meta, el('div', item.path), el('p', item.body))
   if (status === 'pending') card.append(el('small', '仅后台可见。点「公开」后，留言和站主回复才会一起显示。'))

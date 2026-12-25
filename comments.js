@@ -18,6 +18,14 @@
     <style>
       #post-comment { margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--light-grey,#ddd); overflow-wrap: anywhere }
       #post-comment form { display: grid; gap: .75rem; grid-template-columns: minmax(0,1fr) }
+      #post-comment .visitor-fields {display:flex;gap:.75rem;flex-wrap:wrap;align-items:end}
+      #post-comment .visitor-fields label {flex:1 1 230px;min-width:0}
+      #post-comment .visitor-fields label.website {flex:1.2 1 320px}
+      #post-comment .visitor-fields input {box-sizing:border-box;min-width:0}
+      #post-comment .website input::placeholder {font-size:14px;color:var(--grey,#777);opacity:1}
+      #post-comment .visitor-avatar {position:relative;overflow:hidden}
+      #post-comment .visitor-avatar img {position:absolute;inset:0;margin:0;width:100%;height:100%;object-fit:cover;background:var(--card-bg,#fff)}
+      #post-comment a.reader-name {color:var(--theme-color,#3284bf);text-decoration:underline;text-underline-offset:3px}
       #post-comment input[type=text], #post-comment textarea { display: block; width: 100%; border: 1px solid var(--light-grey,#ddd); padding: .6rem .8rem; background: transparent; color: inherit; font: inherit; font-size: 16px; border-radius: .6rem }
       #post-comment textarea { resize: vertical; min-height: 6rem }
       #post-comment small { display: block; font-size: .9em; color: var(--grey,#777) }
@@ -88,9 +96,12 @@
     <div class="comment-head"><div class="comment-headline">留言</div></div>
     <form>
       <div class="reply-context" hidden><span></span> <button class="reply-action" type="button">取消回复</button></div>
-      <label>昵称<span class="name-warning" role="status" hidden>就你也想冒充我o.O?</span><input type="text" required maxlength="24" autocomplete="nickname" placeholder="怎么称呼你？"></label>
+      <div class="visitor-fields">
+        <label>昵称<span class="name-warning" role="status" hidden>就你也想冒充我o.O?</span><input type="text" required maxlength="24" autocomplete="nickname" placeholder="怎么称呼你？"></label>
+        <label class="website">网站<input type="text" inputmode="url" autocomplete="url" autocapitalize="none" spellcheck="false" maxlength="1024" placeholder="输入网站URL或头像图片链接（可选）"></label>
+      </div>
       <label>留言内容<textarea required maxlength="2000" rows="4" placeholder="写下你的想法…"></textarea></label>
-      <small>无需注册。留言将公开昵称、IP 属地（不显示具体 IP）、浏览器与设备标识和留言内容。完整 IP 仅供站长管理。昵称可重名，请认准「站长」标识。请勿填写隐私信息。</small>
+      <small>无需注册。留言将公开昵称、IP 属地（不显示具体 IP）、浏览器与设备标识和留言内容。完整 IP 仅供站长管理。网站或头像链接选填，审核后公开，头像由外站加载。昵称可重名，请认准「站长」标识。请勿填写隐私信息。</small>
       <div class="send-row"><button type="submit" disabled>发送留言</button><span class="verify-state" role="status"></span><div class="verification"></div></div>
       <div class="send-status" role="status"></div>
     </form>
@@ -102,8 +113,10 @@
   const find = selector => root.querySelector(selector)
   const form = find('form')
   const name = find('input')
+  const website = find('.website input')
   const body = find('textarea')
   if (friend) {
+    find('.website').remove()
     find('.comment-headline').textContent = '在线申请友链'
     body.placeholder = '描述：\n站点：https://…\n图片：https://…'
     find('small').textContent = '仅站长审核。填写昵称、描述、站点与头像地址（限两个 HTTPS 链接），通过后以友链形式展示。后台记录 IP、浏览器与设备信息。'
@@ -282,6 +295,35 @@
     wrap.append(like, dislike, note)
     return wrap
   }
+  function visitorProfile(item, icon, copy) {
+    const label = element('bdi', item.name, 'reader-name')
+    copy.append(label)
+    if (item.owner || !item.website) return
+    let url
+    try { url = new URL(item.website) } catch { return }
+    if (!/^https?:$/.test(url.protocol) || url.username || url.password) return
+    const direct = /\.(?:avif|webp|png|apng|jpe?g|gif|bmp|ico|svg)$/i.test(url.pathname)
+    const img = element('img', '', 'no-lightbox')
+    img.alt = ''; img.loading = 'lazy'; img.referrerPolicy = 'no-referrer'
+    icon.classList.add('visitor-avatar')
+    const source = new URL(url.href)
+    source.protocol = 'https:'
+    function site() {
+      const a = element('a', '', 'reader-name')
+      a.href = url.href; a.target = '_blank'; a.rel = 'ugc nofollow noopener noreferrer'
+      a.title = url.hostname
+      label.replaceWith(a); label.className = ''; a.append(label)
+      img.onerror = () => img.remove()
+      img.src = new URL('/favicon.ico', source).href
+    }
+    // Extensionless image endpoints can be decoded by the browser without CORS.
+    if (direct || (source.pathname !== '/' || source.search) && !/\/(?:$)|\.html?$/i.test(source.pathname)) {
+      img.onerror = direct ? () => img.remove() : site
+      img.src = source.href
+    } else site()
+    icon.append(img)
+  }
+
   function render(item, nested = false) {
     const note = element('div', '', 'reader-note')
     if (item.id) note.dataset.note = item.id
@@ -293,7 +335,7 @@
       icon.style.margin = '0'
     } else icon.style.backgroundColor = `hsl(${item.name.codePointAt(0) * 137 % 360} 34% var(--reader-lightness, 40%))`
     const copy = element('div', '', 'reader-copy')
-    copy.append(element('bdi', item.name, 'reader-name'))
+    visitorProfile(item, icon, copy)
     if (item.owner) copy.append(element('span', '站长', 'owner-tag'))
     const text = element('div', '', 'reader-text')
     if (item.parentId && (nested || !records.has(item.parentId))) {
@@ -515,14 +557,14 @@
     event.preventDefault()
     if (key === 'cap') token = submit.dataset.capToken ? 'cap:' + submit.dataset.capToken : ''
     if (!token || sending || withdrawing) return
-    sending = submit.disabled = more.disabled = name.readOnly = body.readOnly = true
+    sending = submit.disabled = more.disabled = website.readOnly = name.readOnly = body.readOnly = true
     status.textContent = '正在发送…'
     try {
       readReceipt()
       const recallKey = receipt?.key || Array.from(crypto.getRandomValues(new Uint8Array(32)), n => n.toString(16).padStart(2, '0')).join('')
       const result = await call(endpoint, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: name.value, body: body.value, path, token, parentId, recallKey })
+        body: JSON.stringify({ name: name.value, website: website.value.trim() || undefined, body: body.value, path, token, parentId, recallKey })
       })
       if (result.id) remember({ id: result.id, key: recallKey, expiresAt: result.expiresAt })
       body.value = ''
@@ -539,7 +581,7 @@
     } catch (error) {
       status.textContent = error.name === 'Error' ? error.message : '无法确认发送结果，请稍后查看留言。'
     } finally {
-      sending = more.disabled = name.readOnly = body.readOnly = false
+      sending = more.disabled = website.readOnly = name.readOnly = body.readOnly = false
       refreshRecall()
       if (key === 'cap') {
         token = ''

@@ -161,6 +161,20 @@ async function verify(env, token) {
     result.hostname === new URL(env.BLOG_ORIGIN).hostname
 }
 
+function profileUrl(raw) {
+  if (raw == null || raw === '') return ''
+  if (typeof raw !== 'string' || raw.length > 1024) return null
+  const value = raw.trim()
+  if (!value) return ''
+  if (/[\s\\\x00-\x1f\x7f]/.test(value)) return null
+  try {
+    const url = new URL(/^https?:\/\//i.test(value) ? value : 'https://' + value)
+    if (!/^https?:$/.test(url.protocol) || url.username || url.password || url.port || url.href.length > 1024 ||
+        !/\.[a-z][a-z0-9-]+$/i.test(url.hostname) || /\.(?:local|localhost|internal|lan|home|arpa)$/i.test(url.hostname)) return null
+    return url.href
+  } catch { return null }
+}
+
 async function submit(request, env, data) {
   const path = pagePath(data.path)
   const question = path === questionPath
@@ -174,8 +188,10 @@ async function submit(request, env, data) {
   if (!body || body.length > 2000) return error('请输入 1–2000 个字符的留言')
   const text = `${name}\n${body}`.normalize('NFKC')
   const links = text.match(/(?:https?:\/\/)?(?:[\da-z-]+\.)+[a-z]{2,}\b|https?:\/\/|www\./gi) || []
-  if (links.length > 2) return error('每条留言最多包含两个链接')
-  const suspicious = links.length || /<\/?[a-z!]|加微|代刷|博彩|返利|刷单|兼职赚钱/i.test(text) ||
+  const website = question || path === '/friends/' ? '' : profileUrl(data.website)
+  if (website === null) return error('请填写有效的公开网站或头像链接，例如 https://example.com')
+  if (links.length + Number(Boolean(website)) > 2) return error('每条留言最多包含两个链接')
+  const suspicious = website || links.length || /<\/?[a-z!]|加微|代刷|博彩|返利|刷单|兼职赚钱/i.test(text) ||
     /站主|站长|站長|博主|管理员|admin|1tr|trhez|(?:^|[^a-z0-9])tr(?:$|[^a-z0-9])/i.test(name.normalize('NFKC').replace(/[\u200b-\u200f\ufeff]/g, ''))
   const status = question || suspicious || path === '/friends/' || body.startsWith('【勘误】') ? 'pending' : 'approved'
   const parent = data.parentId ?? null
@@ -194,14 +210,14 @@ async function submit(request, env, data) {
   const now = Date.now()
   // One write statement so simultaneous requests cannot both pass the check.
   const row = await env.DB.prepare(`
-    INSERT INTO comments (path, name, body, created_ms, location, ip_hash, status, parent_id, recall_hash, ip, browser, device)
-    SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12
+    INSERT INTO comments (path, name, body, created_ms, location, ip_hash, status, parent_id, recall_hash, ip, browser, device, website)
+    SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13
     WHERE NOT EXISTS (SELECT 1 FROM comments WHERE ip_hash = ?6 AND created_ms > ?4 - 30000)
       AND (?8 IS NULL OR EXISTS (SELECT 1 FROM comments WHERE id=?8 AND path=?1 AND status='approved'))
       AND (SELECT count(*) FROM comments WHERE ip_hash = ?6 AND created_ms > ?4 - 3600000) < 10
     RETURNING id
   `).bind(question ? questionKey : path, name, body, now, location, hash, status, parent, recall,
-    question ? '' : ip.key, userAgent.browser, userAgent.device).first()
+    question ? '' : ip.key, userAgent.browser, userAgent.device, website).first()
   if (!row && parent && !await env.DB.prepare("SELECT id FROM comments WHERE id=? AND path=? AND status='approved'").bind(parent, path).first()) return error('原留言已不可见，请取消回复后重试', 409)
   if (!row) return error('留言过于频繁，每 30 秒限一条，每小时最多 10 条', 429)
   return Response.json(recall ? { status, id: row.id, expiresAt: now + 120000 } : { status }, { status: 201 })
@@ -213,7 +229,7 @@ async function recallComment(env, data) {
   if (!path || !validKey(data.recallKey) || !Number.isSafeInteger(data.id) || data.id <= 0 || !(env.IP_SECRET?.length >= 32)) return error('撤回凭证无效', 400)
   const hash = await fingerprint(env.IP_SECRET, 'recall:' + path + ':' + data.recallKey)
   // Keep only a hidden rate-limit record so withdrawing cannot reset the cooldown.
-  const row = await env.DB.prepare(`UPDATE comments SET recalled=1, status='spam', name='', body='', location='', reply='', parent_id=NULL, ip='', browser='', device=''
+  const row = await env.DB.prepare(`UPDATE comments SET recalled=1, status='spam', name='', body='', location='', reply='', parent_id=NULL, ip='', browser='', device='', website=''
     WHERE id=?1 AND path=?2 AND recall_hash=?3 AND created_ms>?4 AND is_owner=0 AND recalled=0
       AND status IN ('approved','pending') AND id=(SELECT max(id) FROM comments WHERE recall_hash=?3 AND path=?2)
     RETURNING id`).bind(data.id, path, hash, Date.now() - 120000).first()
@@ -301,11 +317,11 @@ async function list(env, params, admin, request) {
   if (!admin && path === '/friends/') conditions.push('0=1')
   const { results } = await env.DB.prepare(`
     SELECT c.id, c.path, c.name, c.body, c.created_ms, c.location, c.ip, c.browser, c.device, c.reply, c.is_owner,
-      c.status, c.parent_id, p.name AS parent_name, substr(p.body,1,60) AS excerpt
+      c.status, c.website, c.parent_id, p.name AS parent_name, substr(p.body,1,60) AS excerpt
     FROM comments c LEFT JOIN comments p ON p.id=c.parent_id AND p.path=c.path AND p.status='approved'
     WHERE ${conditions.join(' AND ')} ORDER BY c.id DESC LIMIT 30
   `).bind(...args).all()
-  const items = results.map(({ created_ms, is_owner, parent_id, parent_name, excerpt, location, ip, browser, device, status, ...item }) => item.path === questionKey ? {
+  const items = results.map(({ created_ms, is_owner, parent_id, parent_name, excerpt, location, ip, browser, device, status, website, ...item }) => item.path === questionKey ? {
     id: item.id, question: true, path: questionPath, body: item.body, reply: item.reply,
     ...(admin ? { status, createdAt: new Date(created_ms).toISOString() } : {
       askedOn: new Date(created_ms).toLocaleDateString('sv-SE', { timeZone: 'Asia/Shanghai' })
@@ -313,6 +329,7 @@ async function list(env, params, admin, request) {
   } : ({
     ...(parent_id ? { parentId: parent_id, parentName: parent_name, excerpt } : {}),
     ...item,
+    ...(website && !is_owner ? { website } : {}),
     location: regionOnly(location),
     browser: typeof browser === 'string' ? browser : '',
     device: typeof device === 'string' ? device : '',

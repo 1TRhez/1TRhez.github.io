@@ -18,6 +18,7 @@ function fixture(t) {
   db.exec(readFileSync(new URL('../studio/migrations/0006_recall.sql', import.meta.url), 'utf8'))
   db.exec(readFileSync(new URL('../studio/migrations/0007_comment_meta.sql', import.meta.url), 'utf8'))
   db.exec(readFileSync(new URL('../studio/migrations/0009_comment_reactions.sql', import.meta.url), 'utf8'))
+  db.exec(readFileSync(new URL('../studio/migrations/0012_comment_website.sql', import.meta.url), 'utf8'))
   t.after(() => db.close())
   const env = {
     BLOG_ORIGIN: 'https://blog.example', IP_SECRET: 'a'.repeat(32),
@@ -58,6 +59,20 @@ function fixture(t) {
   }, ip, ua)
   return { db, env, verification, call, post }
 }
+
+test('website is optional, moderated, disclosed only after approval and cleared on recall', async t => {
+  const { post, call, db } = fixture(t)
+  for (const website of ['javascript:alert(1)','http://localhost','https://a:b@example.org','https://127.0.0.1/',{}]) assert.equal((await post({website})).code,400)
+  const recallKey='d'.repeat(64)
+  const {id,status}=await post({website:'blog.example/about/',recallKey})
+  assert.equal(status,'pending')
+  assert.equal((await call(publicList)).items.length,0)
+  assert.equal((await call(admin+'?status=pending')).items[0].website,'https://blog.example/about/')
+  await call(admin+'/'+id,'PATCH',{status:'approved'})
+  assert.equal((await call(publicList)).items[0].website,'https://blog.example/about/')
+  await post({action:'recall',id,recallKey})
+  assert.equal(db.prepare('select website from comments where id=?').get(id).website,'')
+})
 
 test('public submission ignores forged identity, exposes only IP region and joins canonical paths', async t => {
   const { db, post, call } = fixture(t)
