@@ -60,7 +60,7 @@ for (const entry of readdirSync(generated, { recursive: true, withFileTypes: tru
   let tag = feed ? script('js/feed') : ''
   if (api && post) tag += script('js/article-views')
   if (api && (post || ['about/index.html','friends/index.html','moments/index.html','changes/index.html'].includes(path))) tag += script('comments')
-  const features = ['reader','discover','luna','series','space']
+  const features = ['reader','discover','luna','series','space','status']
   const head = features.map(name => `<link rel="stylesheet" href="/css/${name}.css">`).join('') +
     '<link rel="manifest" href="/site.webmanifest"><link rel="alternate" type="application/rss+xml" title="1TRhez RSS" href="/rss.xml">'
   tag += script('js/offline') + features.map(name => script('js/'+name)).join('')
@@ -76,6 +76,7 @@ for (const prefix of ['', 'offline/']) {
 }
 if (api) copyFileSync(join(root, 'comments.js'), join(dist, 'comments.js'))
 copyFileSync(join(blog,'node_modules/qrcode-generator/qrcode.js'), join(dist,'js/qrcode.js'))
+copyFileSync(join(root,'studio/public/admin/changelog.js'), join(dist,'js/changelog.js'))
 writeFileSync(join(dist,'site.webmanifest'), JSON.stringify({ name:'1TRhez · 个人空间', short_name:'1TRhez', start_url:'/', display:'standalone',
   theme_color:'#23262c', background_color:'#23262c', icons:[{src:'/moon.ico',sizes:'any',type:'image/x-icon'}] }))
 console.log(`dist: ${posts} 篇文章，留言${api ? '已启用' : '未配置'}`)

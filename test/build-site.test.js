@@ -13,7 +13,7 @@ test('Hexo publishes a new Shanghai-dated post, isolates private files and toggl
   // Do not touch the actual blog, caches or dist even if a build fails.
   const dir = mkdtempSync(join(tmpdir(), 'blog-build-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
-  for (const file of ['build-site.mjs', 'comments.js', 'cjk-strong.cjs', 'blog']) {
+  for (const file of ['build-site.mjs', 'comments.js', 'cjk-strong.cjs', 'blog', 'studio/public/admin/changelog.js']) {
     cpSync(join(root, file), join(dir, file), {
       recursive: true,
       filter: path => !['node_modules', 'db.json', 'public', '.deploy_git'].includes(basename(path))

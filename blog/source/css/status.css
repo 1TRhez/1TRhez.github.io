@@ -1,0 +1,61 @@
+.now-summary {
+  --now-accent: #146593;
+  --now-muted: #536477;
+  --now-panel: #f1f6fa;
+  margin: 12px auto;
+  max-width: 100%;
+  text-align: left;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+[data-theme='dark'] .now-summary {
+  --now-accent: #a6daff;
+  --now-muted: #c0ccdc;
+  --now-panel: var(--panel, #2c3038);
+}
+#sidebar-menus .now-summary { margin: -6px 16px 16px; }
+[data-theme='dark'] #sidebar-menus .now-summary { --now-panel: var(--floating, #373d47); }
+.now-summary [hidden] { display: none !important; }
+.now-summary button {
+  display: grid;
+  width: 100%;
+  padding: 9px 12px;
+  min-height: 44px;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-items: center;
+  gap: 2px 6px;
+  border: 0;
+  border-radius: 14px;
+  text-align: left;
+  color: var(--now-accent);
+  background: var(--now-panel);
+  cursor: pointer;
+  font: inherit;
+}
+.now-summary button span { font-size: 14px; font-weight: 600; }
+.now-summary button time { grid-column: 1; color: var(--now-muted); font-size: 12px; }
+.now-summary button::after {
+  content: '';
+  grid-area: 1 / 2 / 3 / 3;
+  width: 7px;
+  height: 7px;
+  margin: -3px 2px 0;
+  border: solid currentColor;
+  border-width: 0 1.6px 1.6px 0;
+  transform: rotate(45deg);
+}
+.now-summary button[aria-expanded='true'] { border-radius: 14px 14px 0 0; }
+.now-summary button[aria-expanded='true']::after { transform: rotate(225deg); margin-top: 3px; }
+.now-summary button:focus-visible, .avatar-img[aria-controls^='now-details']:focus-visible { outline: 2px solid var(--theme-color,#2787b9); outline-offset: 2px; }
+.avatar-img[aria-controls^='now-details'] { cursor: pointer; touch-action: manipulation; }
+.now-details { background: var(--now-panel); padding: 0 12px 12px; border-radius: 0 0 14px 14px; font-size: 13px; }
+.now-details p { margin: 0; white-space: pre-wrap; }
+.now-details dl { margin: 0; padding: 8px 0 0; display: grid; grid-template-columns: auto minmax(0,1fr); gap: 5px 10px; }
+.now-details dt { color: var(--now-accent); font-weight: 600; }
+.now-details dd { margin: 0; }
+.now-details small { display: block; font-size: 12px; margin-top: 8px; color: var(--now-muted); }
+@media (prefers-reduced-motion: no-preference) {
+  .now-summary button::after { transition: transform .2s ease; }
+  .now-details { animation: now-in .18s ease-out; }
+  @keyframes now-in { from { opacity: 0; transform: translateY(-3px); } }
+}

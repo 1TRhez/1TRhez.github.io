@@ -76,7 +76,25 @@
     return () => pending ||= factory().catch(error => { pending = null; throw error })
   }
   const getPosts = lazy(() => load('/search.xml').then(parsePosts))
-  const getProjects = lazy(() => load('/projects/').then(parseProjects))
+  const api = document.currentScript?.dataset.api
+  const getProjects = lazy(async () => {
+    if (api) try {
+      const projects = []
+      let offset = 0
+      do {
+        const url = new URL('/api/space?kind=project&archive=1&offset='+offset, api)
+        const data = JSON.parse(await load(url))
+        for (const item of data.items) {
+          const target = new URL(item.link)
+          if (target.protocol !== 'https:') continue
+          projects.push(record('project', item.title, target.href, [item.subtitle,item.body,item.tags].filter(Boolean).join(' · '), target.pathname))
+        }
+        offset = data.next
+      } while (offset != null)
+      return projects
+    } catch { /* Fall back to the built-in project directory when offline. */ }
+    return load('/projects/').then(parseProjects)
+  })
   const modal = element('dialog', '', 'discover-modal')
   modal.id = 'discover'
   modal.setAttribute('aria-labelledby', 'discover-title')

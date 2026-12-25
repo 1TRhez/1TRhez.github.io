@@ -4,6 +4,8 @@ import {readFileSync} from 'node:fs'
 import {Miniflare,convertV4MiniflareOptions} from 'miniflare'
 import {space} from '../studio/space.js'
 import {comments} from '../studio/comments.js'
+import {archive} from '../studio/legacy.js'
+import defaults from '../studio/archive.json' with {type:'json'}
 
 test('Space: public schedules, private moments, versioned edits, replies and reversible likes',async t=>{
   const mf=new Miniflare(convertV4MiniflareOptions({modules:true,script:'export default {}',d1Databases:['DB']}))
@@ -33,4 +35,33 @@ test('Space: public schedules, private moments, versioned edits, replies and rev
   await put({kind:'site',accent:'#158894',social:'博客 https://example.com/'})
   await assert.rejects(put({kind:'site'}),/已变化/)
   assert.equal((await list({kind:'site'})).items[0].accent,'#158894')
+  assert.deepEqual(archive(),defaults)
+  const move=async(item,method='DELETE')=>(await space(request({},method,item),env,true)).json()
+  for(const [kind,count] of [['project',3],['friend',1],['change',9]]) {
+    const query={kind,archive:1}
+    const initial=(await list(query,true)).items
+    assert.equal(initial.length,count)
+    const [first,second]=initial
+    assert.equal((await list(query)).items.length,count)
+    await put({...first,title:'changed'})
+    await assert.rejects(put(first),/已变化/)
+    assert.equal((await list(query)).items[0].title,'changed')
+    const target=second || {...first,version:2}
+    await move(target)
+    await assert.rejects(move(target),/已变化/)
+    assert.equal((await list({...query,trash:1})).items.length,count-1)
+    const [deleted]=(await list({...query,trash:1},true)).items
+    assert.equal(deleted.id,target.id)
+    await move(deleted,'POST')
+    assert.equal((await list(query)).items.length,count-1)
+    await put({...deleted,version:deleted.version+1,visible:true})
+    assert.equal((await list(query)).items.length,count)
+  }
+  const now=await put({kind:'now',title:'old'})
+  await put({...now,kind:'now',title:'new'})
+  await assert.rejects(put({...now,kind:'now',title:'stale'}),/已变化/)
+  assert.equal((await list({kind:'now'},true)).items.length,2)
+  assert.equal((await list({kind:'now'})).items.length,1)
+  await put({kind:'now',create:true,title:'future',publishAt:Date.now()+60000})
+  assert.equal((await list({kind:'now',latest:1})).items[0].title,'new')
 })

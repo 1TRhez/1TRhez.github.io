@@ -1,5 +1,26 @@
 .space-tabs{flex-wrap:wrap;margin:12px 0;scroll-margin-top:20px}
 .space-tabs button{flex:auto}
+#items .space-tabs button[aria-pressed=true]{background:var(--ink);color:white}
+.space-list,.space-list .paper{min-width:0;overflow-wrap:anywhere}
+.space-actions{margin:16px 0 12px}
+.space-actions strong{min-width:7em}
+.space-hint{display:block;margin:0 0 14px;line-height:1.7}
+.space-empty{text-align:center;margin:3em 0;color:var(--muted)}
+.space-record{display:flex;align-items:center;gap:14px}
+.space-record>img{width:64px;height:64px;object-fit:cover;border-radius:10px}
+.space-record p{margin:.4rem 0 0}
+.space-record>.row{flex-shrink:0}
+.space-timeline{margin:10px 0 16px 6px;border-left:2px solid #49b1f5;padding-left:18px;min-width:0;line-height:1.75}
+.space-timeline .space-record{display:block;position:relative}
+.space-timeline .space-record::before{content:'';position:absolute;top:25px;left:-25px;width:10px;height:10px;border-radius:50%;background:#49b1f5}
+.space-timeline .space-record>.row{justify-content:flex-end}
+.space-timeline a{color:var(--jade)}
+.space-timeline code{padding:2px 5px;border-radius:5px;background:var(--mint)}
+.space-timeline .change-entry strong{color:#16638f!important}
+.library-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr))}
+.library-grid article.paper{min-width:0;overflow-wrap:anywhere;margin-bottom:0}
+.library-grid article.paper img{display:block;width:100%;height:auto;max-height:240px;object-fit:contain;border-radius:10px}
+.library-grid .row{flex-wrap:wrap;gap:6px}
 .space-editor{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px}
 .space-editor>:not(label),.space-editor label:has(textarea){grid-column:1/-1}
 .space-editor label{margin:0;min-width:0}
@@ -8,4 +29,4 @@
 .space-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
 .space-grid button{display:grid;background:var(--mint);padding:6px;gap:4px;font-size:.78rem}
 .space-grid img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px}
-@media(max-width:600px){.space-editor{grid-template-columns:minmax(0,1fr)}.space-tabs{gap:2px}.space-tabs button{padding-inline:7px}}
+@media(max-width:600px){.space-editor{grid-template-columns:minmax(0,1fr)}.space-tabs{gap:2px}.space-tabs button{padding-inline:7px}.space-record{flex-wrap:wrap}.space-record>.row{width:100%;justify-content:flex-end}.space-actions strong{flex-basis:100%}}

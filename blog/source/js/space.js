@@ -89,7 +89,7 @@
     const card=el('section','','orbit-card'), bar=el('div','','orbit-bar')
     const {kind}=item
     if (item.avatar||item.cover) card.append(image(item.avatar||item.cover,item.title))
-    if (kind==='moment'||kind==='change') card.append(el('small',[date(item.publishAt),item.mood,item.weather].filter(Boolean).join(' · ')))
+    if (kind==='moment') card.append(el('small',[date(item.publishAt),item.mood,item.weather].filter(Boolean).join(' · ')))
     if(item.title)card.append(el('strong',item.title))
     if(item.body)card.append(el('p',item.body))
     if (item.images?.length) {
@@ -143,25 +143,58 @@
     }
     load()
   }
-  collection(moments,'moment');collection(gallery,'photo');collection(changes,'change')
-  const friend=$('.friend-apply'),projects=$('.proj-card')
-  if(friend || projects && /^\/projects\/(?:index.html)?$/.test(location.pathname)) {
-    const area=el('div');(friend||projects.parentElement).before(area);collection(area,friend?'friend':'project')
+  collection(moments,'moment');collection(gallery,'photo')
+  function project(item) {
+    const tile=el('div','','proj-card'),cover=link('',item.link),body=el('div','','proj-body')
+    cover.className='proj-cover'
+    cover.append(item.cover?image(item.cover,item.title):el('div',item.title.slice(0,1),'proj-mark'))
+    const name=el('h3','','proj-name');name.append(link(item.title,item.link));body.append(name)
+    if(item.subtitle)body.append(el('p',item.subtitle,'proj-sub'))
+    if(item.body)body.append(el('p',item.body,'proj-desc'))
+    const tags=el('div','','proj-tags'),buttons=el('div','','proj-actions')
+    for(const tag of (item.tags||'').split(/[,，]/).filter(Boolean))tags.append(el('span',tag.trim(),'proj-tag'))
+    for(const [key,label] of [['download','下载'],['repo','源码仓库'],['detail','详细介绍'],['link','进入介绍页']]) {
+      if(!item[key] || key==='link' && buttons.childElementCount)continue
+      const btn=link(label,item[key]);btn.className='proj-btn'+(key==='download'?' is-primary':'');btn.target='_blank';buttons.append(btn)
+    }
+    body.append(tags,buttons);tile.append(cover,body);return tile
   }
+  function friend(item) {
+    const tile=el('div','','flink-list-item'),a=link('',item.link),icon=el('div','','flink-item-icon')
+    a.title=item.title;a.target='_blank'
+    const avatar=image(item.avatar||'/moon.ico',item.title);avatar.className='no-lightbox';icon.append(avatar)
+    a.append(icon,el('div',item.title,'flink-item-name'),el('div',item.body,'flink-item-desc'));tile.append(a);return tile
+  }
+  async function managed(host,kind,render) {
+    if(!host)return
+    const more=action('加载更多','Load more',load)
+    let offset=0
+    const view=location.hash
+    async function load(){
+      more.disabled=true
+      try {
+        const [data,draw]=await Promise.all([get({kind,offset,archive:1}),render||import('/js/changelog.js').then(m=>m.renderChange)])
+        const nodes=data.items.map(draw)
+        if(!offset) host.replaceChildren()
+        host.append(...nodes)
+        offset=data.next;more.hidden=offset==null
+        if(!host.children.length)host.append(bilingual(el('p'),'暂时没有公开记录。','No public entries yet.'))
+        bilingual(more,'加载更多','Load more')
+        if(kind==='change' && /^#v[\d-]+$/.test(view) && location.hash===view) {
+          const target=document.getElementById(view.slice(1))
+          if(target)target.scrollIntoView()
+          else if(offset!=null)return await load()
+        }
+      } catch { more.hidden=false;bilingual(more,'加载失败，点击重试','Unavailable · Retry') }
+      finally {more.disabled=false}
+    }
+    more.hidden=true;host.after(more);load()
+  }
+  managed(changes?.nextElementSibling,'change')
+  managed($('.flink-list'),'friend',friend)
+  managed($('.proj-grid'),'project',project)
   function latest(kind,callback) { get({kind,latest:1}).then(({items})=>{if(items.length)callback(items[0])}).catch(()=>{}) }
-  const profile=$('.card-info'), about=$('#about-discussion')
-  if(profile || about) latest('now',item=>{
-    if(profile && Date.now()-item.updated<30*86400000) {
-      const badge=link(item.title,'/about/#orbit-now');badge.className='orbit-badge';profile.querySelector('.author-info-name')?.after(badge)
-    }
-    if(about) {
-      const panel=card(item);panel.id='orbit-now'
-      for(const [key,zh,en] of [['study','在学','Learning'],['work','在做','Making'],['game','在玩','Playing'],['music','在听','Listening']]) if(item[key]) {
-        const row=el('div');row.append(bilingual(el('b'),zh,en),' · '+item[key]);panel.append(row)
-      }
-      panel.append(bilingual(el('small'),'更新于 '+date(item.updated),'Updated '+date(item.updated)));about.before(panel)
-    }
-  })
+  const profile=$('.card-info')
   if(profile && $('#recent-posts'))latest('moment',item=>{
     const recent=link('','/moments/?id='+item.id);recent.className='card-widget orbit-latest'
     recent.append(bilingual(el('strong'),'最近的片刻 ↗','Latest moment ↗'),el('p',(item.body||item.mood||date(item.publishAt)).slice(0,100)))

@@ -2,6 +2,7 @@ import { auth, logout, requireOwner } from './auth.js'
 import { cap } from './cap.js'
 import { views } from './views.js'
 import { space } from './space.js'
+import { library } from './library.js'
 import { history } from './history.js'
 import { dashboard } from './dashboard.js'
 import { comments } from './comments.js'
@@ -81,10 +82,7 @@ async function route(request, env, url) {
   if (section === 'space' && !param) return space(req,env,true)
   if (section === 'history' && method === 'GET' && !param) return history(req,env)
   if (section === 'dashboard' && method === 'GET' && !param) return dashboard(req,env)
-  if (section === 'images' && method === 'GET' && !param) {
-    const {results} = await env.DB.prepare('SELECT id,size,created_ms FROM images ORDER BY created_ms DESC').all()
-    return json({items:results.map(row => ({url:`${origin}/media/${row.id}`,size:row.size,created:row.created_ms}))})
-  }
+  if (!param && (section === 'library' || section === 'images' && method === 'GET')) return library(req,env)
   if (section === 'logout' && method === 'POST') return logout(env, user.key)
   if (section === 'comments') return comments(req, env)
   if (section === 'drafts') return drafts(req, env, param)
