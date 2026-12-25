@@ -104,6 +104,7 @@ rightside_config_animation: false
 # --------------------------------------
 # 项目页的网格卡片样式放在 source/css/projects.css，
 # 友链页的申请说明样式放在 source/css/friends.css，
+# 关于页的专属排版样式放在 source/css/about.css，
 # 靠这里注入到 <head>，主题目录零改动。
 # 注意：主题默认的 sakura 樱花特效是 inject.bottom 里的数组，
 #       本文件不写 bottom，就不会覆盖掉它。
@@ -112,6 +113,7 @@ inject:
     - <link rel="stylesheet" href="/css/projects.css">
     - <link rel="stylesheet" href="/css/friends.css">
     - <link rel="stylesheet" href="/css/appearance.css">
+    - <link rel="stylesheet" href="/css/about.css">
     - <script defer src="/js/language.js"></script>
 
 # --------------------------------------
