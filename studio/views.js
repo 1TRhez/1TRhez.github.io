@@ -1,8 +1,9 @@
 import { fail, json, readJson } from './http.js'
+import { countViews } from './dashboard.js'
 
 const windowMs = 30 * 60 * 1000
 
-function articlePath(raw) {
+export function articlePath(raw) {
   if (typeof raw !== 'string' || raw.length > 2048) fail(400, '无效文章路径')
   let path
   try { path = decodeURIComponent(raw).normalize('NFC').replace(/\/index\.html$/, '/') }
@@ -12,7 +13,7 @@ function articlePath(raw) {
 }
 
 // A short-lived, per-article key. Neither the address nor a cross-post identifier is stored.
-async function visitorKey(request, env, path) {
+export async function visitorKey(request, env, path) {
   const address = request.headers.get('CF-Connecting-IP')
   if (!address || !env.IP_SECRET) fail(503, '阅读统计暂不可用')
   const encode = text => new TextEncoder().encode(text)
@@ -37,7 +38,7 @@ export async function views(request, env) {
   }
   const now = Date.now(), event = crypto.randomUUID()
   // D1 batch is transactional. Only the request that claimed the window counts.
-  const [, , , counts] = await db.batch([
+  const [, , , counts] = await countViews(db, now, visitor, {id: event, path}, [
     db.prepare('DELETE FROM view_windows WHERE expires_ms<=?').bind(now),
     db.prepare('INSERT OR IGNORE INTO view_windows(visitor,event_id,expires_ms) VALUES (?,?,?)').bind(visitor, event, now + windowMs),
     db.prepare(`INSERT INTO article_views(path,total)

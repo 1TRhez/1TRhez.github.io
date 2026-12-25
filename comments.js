@@ -2,10 +2,13 @@
 ;(() => {
   const api = document.currentScript?.dataset.api
   const about = /^\/about(?:\/index\.html|\/)?$/.test(location.pathname) && document.getElementById('about-discussion')
-  const post = about || document.getElementById('post')
+  const friend = document.querySelector('.friend-apply')
+  const moment = new URLSearchParams(location.search).get('id')
+  const single = /^[a-f0-9-]{36}$/.test(moment) && document.getElementById('orbit-moments')
+  const post = about || friend || single?.parentElement || document.getElementById('post')
   if (!post || !api || document.getElementById('post-comment')) return
   const endpoint = new URL('/api/comments', api)
-  const path = location.pathname
+  const path = single ? `/moments/${moment}/` : location.pathname
   const root = document.createElement('section')
   root.id = 'post-comment'
   root.setAttribute('aria-label', '留言区')
@@ -86,7 +89,7 @@
       <div class="reply-context" hidden><span></span> <button class="reply-action" type="button">取消回复</button></div>
       <label>昵称<span class="name-warning" role="status" hidden>就你也想冒充我o.O?</span><input type="text" required maxlength="24" autocomplete="nickname" placeholder="怎么称呼你？"></label>
       <label>留言内容<textarea required maxlength="2000" rows="4" placeholder="写下你的想法…"></textarea></label>
-      <small>无需注册。留言将公开昵称、IP 属地（不显示具体 IP）、浏览器与设备标识和留言内容。昵称可重名，请认准「站长」标识。请勿填写隐私信息。</small>
+      <small>无需注册。留言将公开昵称、IP 属地（不显示具体 IP）、浏览器与设备标识和留言内容。完整 IP 仅供站长管理。昵称可重名，请认准「站长」标识。请勿填写隐私信息。</small>
       <div class="send-row"><button type="submit" disabled>发送留言</button><span class="verify-state" role="status"></span><div class="verification"></div></div>
       <div class="send-status" role="status"></div>
     </form>
@@ -99,6 +102,19 @@
   const form = find('form')
   const name = find('input')
   const body = find('textarea')
+  if (friend) {
+    find('.comment-headline').textContent = '在线申请友链'
+    body.placeholder = '描述：\n站点：https://…\n图片：https://…'
+    find('small').textContent = '仅站长审核。填写昵称、描述、站点与头像地址（限两个 HTTPS 链接），通过后以友链形式展示。后台记录 IP、浏览器与设备信息。'
+  }
+  window.addEventListener('orbit:errata', event => {
+    if (body.readOnly || form.hidden || !root.isConnected) return
+    if (body.value && !confirm('替换正在输入的留言？')) return
+    replyTo(null)
+    body.value = '【勘误】' + String(event.detail.text).slice(0,600) + '\n建议改为：'
+    body.dispatchEvent(new Event('input'))
+    body.focus()
+  })
   const submit = find('button[type=submit]')
   const status = find('.send-status')
   const notes = find('.notes')
@@ -473,6 +489,7 @@
         return
       }
       if (!root.isConnected) post.append(root)
+      if (friend) submit.textContent = '提交申请'
       key = cap ? 'cap' : siteKey
       form.hidden = !key
       form.style.display = key ? '' : 'none'
@@ -480,7 +497,7 @@
       if (!before) records.clear()
       for (const item of items) records.set(item.id, item)
       renderThreads()
-      loadStatus.textContent = notes.childElementCount ? '' : '还没有留言，来写第一条吧。'
+      loadStatus.textContent = friend || notes.childElementCount ? '' : '还没有留言，来写第一条吧。'
       before = items.at(-1)?.id
       more.textContent = '加载更多'
       more.hidden = items.length < 30
@@ -510,9 +527,9 @@
       body.value = ''
       parentId = null
       context.hidden = true
-      submit.textContent = '发送留言'
+      submit.textContent = friend ? '提交申请' : '发送留言'
       if (result.status === 'pending') {
-        status.textContent = '留言已提交，站主审核后显示。'
+        status.textContent = friend ? '已提交申请，等待站主审核。' : '留言已提交，站主审核后显示。'
       } else {
         status.textContent = '留言已发布。'
         before = undefined

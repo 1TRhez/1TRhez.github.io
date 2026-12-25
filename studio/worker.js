@@ -1,11 +1,14 @@
 import { auth, logout, requireOwner } from './auth.js'
 import { cap } from './cap.js'
 import { views } from './views.js'
+import { space } from './space.js'
+import { history } from './history.js'
+import { dashboard } from './dashboard.js'
 import { comments } from './comments.js'
 import { bounded, fail, HttpError, json } from './http.js'
 import { deletePost, drafts, posts, publish, status } from './posts.js'
 
-const publicRoute = path => ['/api/views', '/api/comments', '/api/cap/challenge', '/api/cap/redeem'].includes(path)
+const publicRoute = path => ['/api/space', '/api/views', '/api/comments', '/api/cap/challenge', '/api/cap/redeem'].includes(path)
 
 async function upload(request, env, origin) {
   const bytes = new Uint8Array(await request.arrayBuffer())
@@ -47,6 +50,10 @@ async function route(request, env, url) {
   if (publicRoute(pathname)) {
     if (!from || from !== env.BLOG_ORIGIN) fail(403, '来源不允许')
     if (method === 'OPTIONS') return new Response(null, { status: 204 })
+    if (pathname === '/api/space') {
+      if (method === 'POST' && !isJson(request)) fail(415, '需要 JSON 请求')
+      return space(await bounded(request,4096),env)
+    }
     if (pathname === '/api/views') {
       if (method === 'POST' && !isJson(request)) fail(415, '需要 JSON 请求')
       return views(await bounded(request, 4096), env)
@@ -71,6 +78,13 @@ async function route(request, env, url) {
     if (!bodyless || (await req.arrayBuffer()).byteLength !== 0) fail(415, '需要 JSON 请求')
   }
   if (section === 'me' && method === 'GET') return json({ login: user.login })
+  if (section === 'space' && !param) return space(req,env,true)
+  if (section === 'history' && method === 'GET' && !param) return history(req,env)
+  if (section === 'dashboard' && method === 'GET' && !param) return dashboard(req,env)
+  if (section === 'images' && method === 'GET' && !param) {
+    const {results} = await env.DB.prepare('SELECT id,size,created_ms FROM images ORDER BY created_ms DESC').all()
+    return json({items:results.map(row => ({url:`${origin}/media/${row.id}`,size:row.size,created:row.created_ms}))})
+  }
   if (section === 'logout' && method === 'POST') return logout(env, user.key)
   if (section === 'comments') return comments(req, env)
   if (section === 'drafts') return drafts(req, env, param)

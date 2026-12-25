@@ -1,0 +1,22 @@
+.versions-strip, .versions-bar, .version-options, .version-row {display:flex; align-items:center; gap:6px}
+.versions-strip {flex-wrap:wrap; margin:0 0 12px; padding-inline:4px}
+.versions-strip small {margin-left:auto}
+.versions-strip button, .versions-dialog button {color:var(--jade); background:var(--mint); min-height:38px}
+.versions-dialog {width:min(94vw,730px); max-height:85vh; max-height:85dvh; margin:auto; padding:0; color:var(--ink); background:#fffefa; border:1px solid var(--line); border-radius:20px; box-shadow:0 12px 60px #15271d26; overscroll-behavior:contain}
+.versions-dialog::backdrop {background:#162d2966}
+.versions-bar {position:sticky; top:0; justify-content:space-between; padding:14px 18px; background:#fffefa; border-bottom:1px solid var(--line)}
+.versions-dialog > [role=status]:empty {display:none}
+.versions-dialog > [role=status] {margin:12px 18px 0; color:#8c4310}
+.versions-content {padding:16px; overflow-wrap:anywhere}
+.versions-content p {font-size:.85rem; color:var(--muted)}
+.versions-content input {border:1px solid var(--line); padding:10px; border-radius:10px; margin-block:14px 6px}
+.versions-content > button {margin:6px 6px 6px 0}
+.version-options {flex-wrap:wrap; margin-bottom:8px}
+.versions-dialog .version-options button[aria-pressed=true] {background:var(--jade); color:white}
+.versions-dialog .version-row {width:100%; padding:8px 0; border-top:1px solid var(--line); text-align:left; justify-content:flex-start; background:none; border-radius:0}
+.version-row button:first-child {flex:1; justify-content:flex-start; text-align:left; min-width:0; background:none}
+.version-row button:last-child {flex:none; color:#9e4323; background:#fff0e7}
+.versions-content pre {margin:8px 0; border-radius:8px; padding:12px; overflow:auto; max-height:36vh; white-space:pre-wrap; background:#f3f5ed; font: .88rem/1.7 ui-monospace, monospace}
+.version-diff strong {display:block; margin-top:12px}
+.version-diff pre:first-of-type {background:#fff1e7}
+.version-diff pre:last-of-type {background:#e7f4e9}

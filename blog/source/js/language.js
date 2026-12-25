@@ -8,6 +8,7 @@
   // Only translate interface labels, never articles, tag names or visitor text.
   const labels = new Map(Object.entries({
     首页:'Home', 归档:'Archives', 标签:'Tags', 分类:'Categories', 关于:'About', 项目:'Projects', 友链:'Friends',
+    生活:'Life', 片刻:'Moments', 相册:'Gallery', 时间线:'Timeline', 专栏:'Series', 更新日志:'Changelog', 离线书架:'Offline shelf',
     关于我:'About me', 友情链接:'Friends', 搜索:'Search', '搜索文章…':'Search posts…', 数据加载中:'Loading…',
     文章:'Posts', 公告:'Notice', 最新文章:'Recent posts', 网站信息:'Site stats', 目录:'Contents',
     '文章数目 :':'Posts:', '本站访客数 :':'Visitors:', '本站总浏览量 :':'Page views:', '最后更新时间 :':'Last updated:',

@@ -1,4 +1,10 @@
 import { setupEditor, preview, fit, headline, compress } from './writer.js'
+import { setupHistory } from './history.js'
+import { setupDashboard } from './dashboard.js'
+import { setupSeries } from './series.js'
+import { setupSpace } from './space.js'
+const seriesUI = setupSeries()
+let versions, dashboardUI, spaceUI
 
 const $ = id => document.getElementById(id)
 const app = $('app')
@@ -31,7 +37,7 @@ async function api(path, method = 'GET', data) {
   const value = await response.json().catch(() => null)
   if (response.status === 401) {
     $('expired').hidden = false
-    if (!app.hidden && page !== 'editor') navigate('editor')
+    if (!app.hidden && page !== 'editor' && page !== 'space') navigate('editor')
   }
   if (!response.ok || value === null) {
     throw Object.assign(new Error(value?.error || `请求失败 (${response.status})`), { status: response.status })
@@ -73,6 +79,7 @@ function markTags() {
 $('tags').oninput = markTags
 
 function showTags(items) {
+  seriesUI.suggest(items)
   const tags = new Set(items.flatMap(item => item.tags || []).filter(t => typeof t === 'string' && t.trim() && !/[,，]/.test(t)).map(t => t.trim()))
   const choices = $('tagChoices')
   choices.replaceChildren()
@@ -143,10 +150,10 @@ function timestamp(value) {
   return Number.isNaN(+date) ? value : date.toLocaleString('zh-CN', { dateStyle: 'medium', timeStyle: 'short' })
 }
 
-function snapshot() {
+function snapshot(relaxed = false) {
   const pin = $('sticky').value.trim()
   return {
-    ...draft, title: $('title').value, body: $('body').value,
+    ...draft, ...seriesUI.snapshot(relaxed), title: $('title').value, body: $('body').value,
     sticky: keepOriginalPin ? undefined : !pin ? null : /^\d+$/.test(pin) ? Number(pin) : NaN,
     tags: split($('tags').value), categories: split($('categories').value),
     description: $('description').value, publishDay: draft.sha ? '' : $('publishDay').value
@@ -187,6 +194,7 @@ $('clearDay').onclick = () => {
 
 function openDraft(source = {}) {
   draft = { id: crypto.randomUUID(), version: 0, slug: '', sha: '', date: '', updatedAt: '', ...source }
+  seriesUI.load(draft)
   for (const key of ['title', 'body', 'description']) $(key).value = draft[key] || ''
   for (const key of ['tags', 'categories']) $(key).value = (draft[key] || []).join('，')
   markTags()
@@ -213,6 +221,7 @@ function savedLabel() {
 }
 
 function changed() {
+  versions?.changed()
   dirty = true
   $('save').className = 'pending'
   if (conflict) return
@@ -221,8 +230,9 @@ function changed() {
   saveTimer = setTimeout(save, 950)
 }
 
-function showConflict(reason) {
+function showConflict(reason, published = false) {
   conflict = true
+  versions?.conflict(published)
   $('conflict').hidden = false
   $('reason').textContent = reason
   $('save').textContent = '版本冲突'
@@ -247,6 +257,7 @@ async function save() {
           if (list.length > 10 || list.some(s => s.length > 40)) throw new Error('标签和分类各限 10 项，每项不超过 40 字')
         }
         draft = await api('drafts/' + enc(draft.id), 'PUT', data)
+        versions?.saved(draft)
       } catch (error) {
         dirty = true
         if (error.status === 409) {
@@ -265,6 +276,7 @@ async function save() {
 }
 
 $('save').onclick = () => {
+  versions?.manual()
   if (!dirty && !draft.version && !saving && !conflict) changed()
   save()
 }
@@ -279,7 +291,7 @@ $('discard').onclick = () => run(async () => {
   openDraft()
   await load('drafts')
 })
-$('new').onclick = () => run(async () => { if (await save()) openDraft() })
+$('new').onclick = () => run(async () => { if ((page !== 'space' || spaceUI.leave()) && await save()) openDraft() })
 $('fields').addEventListener('input', changed)
 window.addEventListener('online', save)
 document.addEventListener('visibilitychange', () => { if (document.hidden && dirty) save() })
@@ -296,8 +308,8 @@ window.addEventListener('keydown', event => {
   }
 })
 
-$('file').onchange = () => run(async () => {
-  const file = $('file').files[0]
+$('file').onchange = () => uploadImage($('file').files[0])
+const uploadImage = file => run(async () => {
   if (!file) return
   $('file').value = ''
   if (!confirm('图片会压缩后上传，持有链接的人可以查看。即使删除草稿，图片也会保留。确认上传？')) return
@@ -306,7 +318,9 @@ $('file').onchange = () => run(async () => {
   toast('正在压缩并上传图片…')
   const { url } = await api('images', 'POST', await compress(file))
   const alt = body.value.slice(start, end).replace(/[\[\]\n]/g, '')
-  body.setRangeText(`![${alt}](<${url}>)`, start, end, 'end')
+  const markdown = `![${alt}](<${url}>)`
+  if (body.value.length + markdown.length - end + start > body.maxLength) throw new Error('正文过长，图片已上传，可从图片库复制链接')
+  body.setRangeText(markdown, start, end, 'end')
   body.dispatchEvent(new Event('input', { bubbles: true }))
   toast('图片已插入')
 })
@@ -337,7 +351,7 @@ $('publish').onclick = () => run(async () => {
       catch (error) { toast(`文章已提交，无需重复发布。原草稿仍保留：${error.message}`) }
     }
   } catch (error) {
-    if (error.status === 409) showConflict('文章路径已存在或版本已变化，未覆盖。新文章可换标题重试；更新请先读取最新版本。')
+    if (error.status === 409) showConflict('文章路径已存在或版本已变化，未覆盖。新文章可换标题重试；更新请先读取最新版本。', true)
     else throw error
   } finally { $('publish').textContent = '发布 ↗' }
 })
@@ -389,6 +403,7 @@ function draftCard(item) {
   actions.append(button('继续写', () => openDraft(item)), button('删除', async () => {
     if (!confirm('确认永久删除草稿？')) return
     await removeDraft(item)
+    versions?.deleted(item)
     if (draft.id === item.id) {
       openDraft()
       navigate('drafts')
@@ -410,6 +425,7 @@ function postCard(item) {
     openDraft(await api(target))
   }))
   if (item.sha) {
+    actions.append(versions.postButton(item))
     const path = '/' + item.date.slice(0, 10).replaceAll('-', '/') + '/' + enc(item.slug) + '/'
     actions.append(button('站主留言', async () => {
       const body = prompt(`以站主身份公开留言至《${item.title}》（最多 2000 字）`)
@@ -447,6 +463,14 @@ function commentCard(item) {
   reply.hidden = !item.reply
   const actions = el('div', '', 'row')
   const path = `comments/${item.id}`
+  if (item.path === '/friends/') {
+    actions.append(button('审核并编辑友链', () => {
+      navigate('space')
+      $('more').hidden = true
+      return spaceUI.application(item)
+    }))
+    card.append(el('small','申请原文不会公开，请核对链接并保存为友链。保存后可将原申请归档。'))
+  }
   actions.append(button('回复', async () => {
     const text = prompt('站主回复（清空可撤回）', item.reply || '')
     if (text === null) return
@@ -455,6 +479,7 @@ function commentCard(item) {
     reply.hidden = !item.reply
   }))
   for (const [key, name] of Object.entries({ approved: '公开', pending: '转待审', spam: '标为垃圾' })) {
+    if (item.path === '/friends/' && key === 'approved') continue
     if (status !== key) actions.append(button(name, async () => {
       await api(path, 'PATCH', { status: key })
       card.remove()
@@ -519,8 +544,14 @@ function questionCard(item) {
 
 let before
 async function load(target, nextStatus = status, more = false) {
+  if (page === 'space' && !spaceUI.leave()) return
   if (!await save()) return
   if (target === 'editor') return navigate(target)
+  if (target === 'dashboard' || target === 'space') {
+    navigate(target)
+    $('more').hidden = true
+    return target === 'dashboard' ? dashboardUI.show() : spaceUI.show()
+  }
   const discussion = target === 'comments' || target === 'questions'
   const endpoint = discussion ? `comments?status=${nextStatus}&questions=${target === 'questions' ? 1 : 0}` + (more ? `&before=${before}` : '') : target
   const { items } = await (target === 'posts' ? allPosts() : api(endpoint))
@@ -549,8 +580,10 @@ for (const b of document.querySelectorAll('[data-status]')) b.onclick = () => ru
 $('refresh').onclick = () => run(() => load(page))
 $('more').onclick = () => run(() => load(page, status, true))
 $('logout').onclick = () => run(async () => {
+  if (page === 'space' && !spaceUI.leave()) return
   if (!await save()) return
   await api('logout', 'POST')
+  versions?.logout()
   location.reload()
 })
 $('reload').onclick = () => location.reload()
@@ -559,9 +592,12 @@ async function start() {
   try {
     const { login } = await api('me')
     $('account').textContent = login
-    setupEditor(() => snapshot(), toast)
+    setupEditor(() => snapshot(true), toast, uploadImage)
     $('logout').hidden = app.hidden = false
     openDraft()
+    versions = setupHistory({ login, api, snapshot: () => snapshot(true), openDraft, changed, save, run, toast, conflict: () => conflict, saving: () => !!saving })
+    dashboardUI = setupDashboard({api, allPosts, load, run, toast})
+    spaceUI = setupSpace({api, run, toast, compress})
     $('gate').hidden = true
   } catch (error) {
     const loggedOut = error.status === 401

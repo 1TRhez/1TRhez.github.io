@@ -29,9 +29,12 @@ function draftFields(input) {
   if (slug) checkSlug(text(slug, 80))
   if (sha && (!slug || !shaPattern.test(text(sha, 40)))) fail(400, '文章版本无效')
   const publishDay = sha ? '' : text(input.publishDay ?? '', 10)
+  const series = input.series === undefined ? undefined : text(input.series,60).trim()
+  const chapter = input.chapter
+  if (chapter != null && !validSticky(chapter)) fail(400, '章节序号须为正整数')
   return { id, version, slug: slug || '', sha: sha || '', date: text(date || '', 40), publishDay,
     title: text(input.title, 150), body: text(input.body, 200000), description: text(input.description, 500),
-    tags: labels(input.tags), categories: labels(input.categories), sticky }
+    tags: labels(input.tags), categories: labels(input.categories), sticky, series, chapter }
 }
 
 export async function drafts(request, env, id) {
@@ -84,7 +87,9 @@ export function parsePost(source, slug, sha) {
   if (!/^\d{4}-\d\d-\d\d[ T]/.test(date) || !list(categories).every(v => typeof v === 'string')) fail(422, '此文章日期或分类结构需在仓库内编辑')
   const body = source.slice(match[0].length).replace(/^\r?\n/, '')
   const sticky = validSticky(meta.sticky) ? meta.sticky : meta.sticky == null ? null : undefined
-  return { meta, post: { title, date, description, tags: list(tags), categories: list(categories), sticky, body, slug, sha } }
+  const series = typeof meta.series === 'string' ? meta.series : undefined
+  const chapter = validSticky(meta.chapter) ? meta.chapter : undefined
+  return { meta, post: { title, date, description, tags: list(tags), categories: list(categories), sticky, body, slug, sha, series, chapter } }
 }
 async function load(env, slug) {
   const file = await github(env, filePath(slug) + ref(env))
@@ -102,7 +107,7 @@ export async function posts(env, slug, offset = 0) {
       const slug = file.name.slice(0, -3)
       try {
         const { post } = await load(env, slug)
-        return { slug, title: post.title, date: post.date, sha: post.sha, tags: post.tags, sticky: post.sticky }
+        return { slug, title: post.title, date: post.date, sha: post.sha, tags: post.tags, sticky: post.sticky, series: post.series, chapter: post.chapter }
       } catch { return { slug } }
     })))
   }
@@ -129,6 +134,9 @@ export function renderPost(meta, data, date) {
   // Old drafts and clients omit sticky: preserve the repository value unless explicitly cleared.
   if (data.sticky === null) delete fields.sticky
   else if (data.sticky !== undefined) fields.sticky = data.sticky
+  if (data.series !== undefined) fields.series = data.series
+  if (data.chapter === null || data.series === '') delete fields.chapter
+  else if (data.chapter !== undefined) fields.chapter = data.chapter
   // Quote strings (including YAML 1.1 booleans); Hexo expects local wall time for its date field.
   const header = stringify(fields, { defaultStringType: 'QUOTE_DOUBLE', defaultKeyType: 'PLAIN', lineWidth: 0 })
   return `---\n${header}---\n\n${data.body.trimEnd()}\n`
@@ -170,3 +178,4 @@ export async function status(env, commit) {
   const state = !run ? 'waiting' : run.status !== 'completed' ? 'building' : run.conclusion === 'success' ? 'success' : 'failure'
   return json({ state, url: run?.html_url || `https://github.com/${env.GITHUB_REPO}/actions` })
 }
+export { github, checkSlug }

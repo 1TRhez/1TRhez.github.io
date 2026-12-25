@@ -72,12 +72,26 @@ waline:
 # 加一个新按钮 = 在这里加一行 + 在 source/ 下建一个同名页面的 index.md
 menu:
   首页: / || fas fa-home
-  归档: /archives/ || fas fa-archive
-  标签: /tags/ || fas fa-tags
-  分类: /categories/ || fas fa-folder-open
+  文章||fas fa-book:
+    专栏: /series/ || fas fa-layer-group
+    归档: /archives/ || fas fa-archive
+    标签: /tags/ || fas fa-tags
+    分类: /categories/ || fas fa-folder-open
+    离线书架: /offline/ || fas fa-bookmark
+    RSS: /rss.xml || fas fa-rss
+  生活||fas fa-moon:
+    片刻: /moments/ || fas fa-feather
+    相册: /gallery/ || fas fa-camera
+    时间线: /timeline/ || fas fa-stream
+    更新日志: /changes/ || fas fa-clock
   项目: /projects/ || fas fa-cube
   友链: /friends/ || fas fa-link
   关于: /about/ || fas fa-user
+
+error_404:
+  enable: true
+  subtitle: 你似乎来到了月球的背面。
+  background: /moon.ico
 
 rightside_item_order:
   enable: true
@@ -106,6 +120,8 @@ inject:
 # 中考已结束，原来的「正在备战中考」那行删掉了。
 # 想改文案改这里的 content，想整块关掉就把 card_announcement 的 enable 设成 false。
 aside:
+  card_post_series:
+    enable: false
   card_announcement:
     enable: true
     content: |

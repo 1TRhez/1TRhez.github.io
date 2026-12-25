@@ -48,7 +48,7 @@ for (const entry of readdirSync(generated, { recursive: true, withFileTypes: tru
   mkdirSync(dirname(target), { recursive: true })
   const post = /^\d{4}\/\d{2}\/\d{2}\/[^/]+\/index\.html$/.test(path)
   const feed = /^(?:page\/\d+\/)?index\.html$/.test(path)
-  if (!post && !feed && path !== 'about/index.html') {
+  if (!path.endsWith('.html') || path.startsWith('offline/') || path.startsWith('projects/sparkharness/')) {
     copyFileSync(source, target)
     continue
   }
@@ -59,10 +59,17 @@ for (const entry of readdirSync(generated, { recursive: true, withFileTypes: tru
   const script = name => `<script defer src="/${name}.js" data-api="${api}"></script>`
   let tag = feed ? script('js/feed') : ''
   if (api && post) tag += script('js/article-views')
-  if (api && !feed) tag += script('comments')
-  writeFileSync(target, page.slice(0, end) + tag + page.slice(end))
+  if (api && (post || ['about/index.html','friends/index.html','moments/index.html'].includes(path))) tag += script('comments')
+  const features = ['reader','discover','luna','series','space']
+  const head = features.map(name => `<link rel="stylesheet" href="/css/${name}.css">`).join('') +
+    '<link rel="manifest" href="/site.webmanifest"><link rel="alternate" type="application/rss+xml" title="1TRhez RSS" href="/rss.xml">'
+  tag += script('js/offline') + features.map(name => script('js/'+name)).join('')
+  writeFileSync(target, page.slice(0, end).replace('</head>', head + '</head>') + tag + page.slice(end))
   if (post) posts++
 }
 if (!posts) throw new Error('未生成任何文章，请检查 Hexo permalink 和源稿')
 if (api) copyFileSync(join(root, 'comments.js'), join(dist, 'comments.js'))
+copyFileSync(join(blog,'node_modules/qrcode-generator/qrcode.js'), join(dist,'js/qrcode.js'))
+writeFileSync(join(dist,'site.webmanifest'), JSON.stringify({ name:'1TRhez · 个人空间', short_name:'1TRhez', start_url:'/', display:'standalone',
+  theme_color:'#23262c', background_color:'#23262c', icons:[{src:'/moon.ico',sizes:'any',type:'image/x-icon'}] }))
 console.log(`dist: ${posts} 篇文章，留言${api ? '已启用' : '未配置'}`)

@@ -12,3 +12,44 @@
 #formats [data-tool=underline] {text-decoration:underline; text-underline-offset:3px}
 #formats [data-tool=strike] {text-decoration:line-through}
 #formats [data-tool=italic] {font-style:italic}
+#formats,#writer-slash {max-height:min(42dvh,340px); overflow:auto; overscroll-behavior:contain}
+#tools {z-index:4}
+#writer-slash {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; position:absolute; inset:auto 0 calc(100% + 8px); padding:8px; border-radius:18px; border:1px solid var(--line); background:#fffefa; box-shadow:0 8px 30px #142f2e20}
+#writer-slash button {font-size:.9rem}
+#writer-slash .chosen {background:var(--mint); color:var(--jade)}
+.writer-modes,.block-controls {display:flex; align-items:center; flex-wrap:wrap; gap:3px; margin-block:.6em}
+.writer-modes button,.block-controls button,#writer-summary {min-height:36px; padding:0 8px; font-size:.81rem}
+#writer-summary {color:var(--jade); background:var(--mint); margin-bottom:1em}
+#writer-focus {margin-inline-start:auto}
+.writer-focus:has(#editor:not([hidden])) :is(body > header, #app > nav,#build) {display:none}
+.writer-focus #editor .paper {border:none; box-shadow:none; background:transparent; padding:clamp(10px,3vw,24px)}
+.writer-focus #editor .actions {position:sticky; top:0; z-index:3; background:#faf9f4; padding-block:6px}
+#rendered.writer-phone {box-sizing:border-box; max-width:390px; margin:auto; padding:14px; border:1px solid var(--line); border-radius:20px}
+.writer-block {padding:4px 12px 12px; border:1px solid var(--line); border-radius:14px; margin-bottom:8px}
+.writer-block:focus-within {border-color:var(--jade)}
+.block-preview {cursor:text; line-height:1.85; overflow:auto}
+.block-controls {margin:0; justify-content:flex-end; color:var(--jade)}
+.block-preview :first-child {margin-top:0}
+.block-preview :last-child {margin-bottom:0}
+.block-preview img {max-width:100%; cursor:grab}
+.block-preview pre {background:#eef4ee; padding:12px; border-radius:8px; overflow:auto}
+.block-input,.writer-dialog textarea {padding:10px; margin-block:12px; border-radius:10px; background:#f5f6f1; resize:vertical; line-height:1.8; max-height:45dvh; overflow:auto; scroll-margin-block:100px}
+.writer-dialog {padding:clamp(14px,3vw,24px); width:min(94vw,640px); border:1px solid var(--line); border-radius:20px; max-height:85dvh; background:#fffefa; color:var(--ink); box-shadow:0 12px 40px #142f2e20}
+.writer-dialog::backdrop {background:#162d2959}
+.writer-dialog h2 {margin:0 0 10px; font-size:1.2em}
+.writer-dialog select {padding:8px; border:1px solid var(--line); font:inherit; background:#fffefa; color:inherit; border-radius:8px}
+.writer-dialog .row {justify-content:end; flex-wrap:wrap}
+.writer-dialog [role=alert] {color:#9e4323; font-size:.9em}
+.writer-dialog .grid-scroll {overflow:auto; max-height:44dvh}
+.writer-dialog table {width:100%}
+.writer-dialog td {min-width:100px}
+.writer-dialog tr:first-child td {background:var(--mint); font-weight:600}
+.writer-dialog input {padding:6px 4px}
+.formula-sample {min-height:70px; padding:4px 10px; background:var(--mint); border-radius:10px; margin-bottom:12px; overflow:auto}
+#editor math[display=block],.writer-dialog math[display=block] {overflow:auto; padding-block:.4em}
+@media(max-width:480px) {
+  #editor .eyebrow {flex-wrap:wrap}
+  #count {font-size:.75rem}
+  .writer-modes button {padding-inline:5px; font-size:.77rem}
+  .writer-dialog .row button {padding-inline:8px}
+}

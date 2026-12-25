@@ -1,0 +1,11 @@
+.space-tabs{flex-wrap:wrap;margin:12px 0;scroll-margin-top:20px}
+.space-tabs button{flex:auto}
+.space-editor{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px}
+.space-editor>:not(label),.space-editor label:has(textarea){grid-column:1/-1}
+.space-editor label{margin:0;min-width:0}
+.space-editor :is(input,select,textarea){width:100%;min-width:0;min-height:44px}
+.space-editor select{display:block;margin-top:4px;background:#f5f6f1;border:0;border-radius:10px;padding:8px;font:inherit;color:var(--ink)}
+.space-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
+.space-grid button{display:grid;background:var(--mint);padding:6px;gap:4px;font-size:.78rem}
+.space-grid img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px}
+@media(max-width:600px){.space-editor{grid-template-columns:minmax(0,1fr)}.space-tabs{gap:2px}.space-tabs button{padding-inline:7px}}

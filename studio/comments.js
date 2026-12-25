@@ -1,3 +1,4 @@
+import { publicMoment } from './space.js'
 const error = (message, status = 400) => Response.json({ error: message }, { status })
 const statuses = new Set(['approved', 'pending', 'spam'])
 // pagePath always starts with '/': even pre-existing comments on the virtual
@@ -176,7 +177,7 @@ async function submit(request, env, data) {
   if (links.length > 2) return error('每条留言最多包含两个链接')
   const suspicious = links.length || /<\/?[a-z!]|加微|代刷|博彩|返利|刷单|兼职赚钱/i.test(text) ||
     /站主|站长|站長|博主|管理员|admin|1tr|trhez|(?:^|[^a-z0-9])tr(?:$|[^a-z0-9])/i.test(name.normalize('NFKC').replace(/[\u200b-\u200f\ufeff]/g, ''))
-  const status = question || suspicious ? 'pending' : 'approved'
+  const status = question || suspicious || path === '/friends/' || body.startsWith('【勘误】') ? 'pending' : 'approved'
   const parent = data.parentId ?? null
   if (parent !== null && (!Number.isSafeInteger(parent) || parent <= 0)) return error('回复编号无效')
   const ip = source(request.headers.get('CF-Connecting-IP'))
@@ -297,6 +298,7 @@ async function list(env, params, admin, request) {
     args.push(admin || wall ? questionKey : path)
   }
   if (wall) conditions.push("trim(c.reply) <> ''")
+  if (!admin && path === '/friends/') conditions.push('0=1')
   const { results } = await env.DB.prepare(`
     SELECT c.id, c.path, c.name, c.body, c.created_ms, c.location, c.ip, c.browser, c.device, c.reply, c.is_owner,
       c.status, c.parent_id, p.name AS parent_name, substr(p.body,1,60) AS excerpt
@@ -355,6 +357,8 @@ export async function comments(request, env) {
   const { method } = request
   try {
     if (method === 'GET' && (admin || pathname === '/api/comments')) {
+      const path = pagePath(searchParams.get('path'))
+      if (!admin && path?.startsWith('/moments/') && !await publicMoment(env.DB,path.slice(9,-1))) return error('片刻不可见',404)
       return await list(env, searchParams, admin, request)
     }
     if (item && !positiveId(item[1])) return error('无效的留言编号')
@@ -376,8 +380,10 @@ export async function comments(request, env) {
         VALUES (?, '1TRhez', ?, ?, '', '', 'approved', 1) RETURNING id`).bind(path, body, Date.now()).first()
       return Response.json(row, { status: 201 })
     }
-    if (!item && data.action === 'react') return await react(request, env, data)
     if (!item && data.action === 'recall') return await recallComment(env, data)
+    const target = pagePath(data.path)
+    if (!item && target?.startsWith('/moments/') && !await publicMoment(env.DB,target.slice(9,-1))) return error('片刻不可见',404)
+    if (!item && data.action === 'react') return await react(request, env, data)
     if (!item) return await submit(request, env, data)
     const fields = Object.keys(data)
     const field = fields[0]
@@ -389,7 +395,7 @@ export async function comments(request, env) {
     // Publish the question and its answer atomically. Removing an answer hides it.
     const update = field === 'reply'
       ? `reply = ?1, status = CASE WHEN path <> ?2 THEN status WHEN ?1 = '' THEN 'pending' ELSE 'approved' END`
-      : `status = CASE WHEN path = ?2 AND ?1 = 'approved' AND trim(reply) = '' THEN status ELSE ?1 END`
+      : `status = CASE WHEN ?1 = 'approved' AND (path = '/friends/' OR (path = ?2 AND trim(reply) = '')) THEN status ELSE ?1 END`
     const row = await env.DB.prepare(`UPDATE comments SET ${update} WHERE id = ?3 AND recalled=0 RETURNING id, status`)
       .bind(clean(data[field]), questionKey, +item[1]).first()
     if (!row) return error('留言不存在', 404)

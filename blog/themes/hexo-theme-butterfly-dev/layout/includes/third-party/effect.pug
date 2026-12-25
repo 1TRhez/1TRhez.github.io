@@ -15,10 +15,12 @@ if (theme.canvas_nest && theme.canvas_nest.enable)
 if theme.activate_power_mode.enable
   script(src=url_for(theme.asset.activate_power_mode))
   script.
-    POWERMODE.colorful = !{theme.activate_power_mode.colorful};
-    POWERMODE.shake = !{theme.activate_power_mode.shake};
-    POWERMODE.mobile = !{theme.activate_power_mode.mobile};
-    document.body.addEventListener('input', POWERMODE);
+    if (typeof window.POWERMODE === 'function') {
+      POWERMODE.colorful = !{theme.activate_power_mode.colorful};
+      POWERMODE.shake = !{theme.activate_power_mode.shake};
+      POWERMODE.mobile = !{theme.activate_power_mode.mobile};
+      document.body.addEventListener('input', POWERMODE);
+    }
 
 //- 鼠標特效
 if theme.click_heart && theme.click_heart.enable

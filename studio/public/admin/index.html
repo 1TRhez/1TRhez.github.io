@@ -12,6 +12,9 @@
   <link rel="icon" href="/admin/icon-192.png">
   <link rel="stylesheet" href="/admin/studio.css">
   <link rel="stylesheet" href="/admin/writer.css">
+  <link rel="stylesheet" href="/admin/history.css">
+  <link rel="stylesheet" href="/admin/dashboard.css">
+  <link rel="stylesheet" href="/admin/space.css">
   <script defer src="/vendor/markdown-it.min.js"></script>
   <script type="module" src="/admin/studio.js"></script>
 </head>
@@ -28,11 +31,13 @@
   </main>
   <main id="app" hidden>
     <nav class="row" aria-label="工作室">
+      <button data-page="dashboard">概览</button>
       <button data-page="editor" aria-pressed="true">写作</button>
       <button data-page="drafts">草稿</button>
       <button data-page="posts">文章</button>
       <button data-page="comments">留言</button>
       <button data-page="questions">问答</button>
+      <button data-page="space">空间</button>
       <button id="new">＋ 新建</button>
     </nav>
     <aside id="build" hidden aria-live="polite"></aside>
@@ -56,7 +61,7 @@
         <div id="fields">
           <input id="title" aria-label="文章标题" placeholder="标题，留空取正文首行" autocomplete="off" maxlength="150">
           <details id="meta">
-            <summary>发布日期、置顶、标签、分类与摘要<span id="dayHint"></span><span id="stickyHint"></span></summary>
+            <summary>日期、置顶、专栏、标签、分类与摘要<span id="dayHint"></span><span id="stickyHint"></span></summary>
             <div id="dayPicker">
               <label>发布日期（北京时间，留空按发布时刻）
                 <input type="date" id="publishDay" min="1000-01-01">

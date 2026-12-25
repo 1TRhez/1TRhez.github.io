@@ -1,0 +1,46 @@
+/* Keep Studio's paper and jade palette. All chart values are also text. */
+[data-page="dashboard"][data-unread]::after {content:attr(data-unread); margin-left:.3rem; border-radius:1rem; min-width:1.3rem; padding:0 .3rem; background:#a14b22; color:#fff; font:600 .75rem/1.3rem system-ui}
+.dash {--muted:#536863; --accent:#b75f30; display:grid; gap:14px; grid-template-columns:minmax(0,1fr); font-variant-numeric:tabular-nums; padding-bottom:1rem}
+.dash h2 {font-size:1rem; margin:0 0 12px; letter-spacing:.04em; color:var(--ink)}
+.dash h2::before {content:''; display:inline-block; width:4px; height:.9em; margin-right:8px; background:var(--accent); vertical-align:-.07em; border-radius:4px}
+#items .dash .paper {margin:0; min-width:0; padding:clamp(14px,3vw,22px)}
+.dash-metrics,.dash-grid {display:grid; gap:10px; grid-template-columns:repeat(2,minmax(0,1fr))}
+.dash-grid>div {display:grid; align-content:start; min-width:0; gap:10px}
+#items .dash-metrics>* {display:grid; align-content:center; justify-content:normal; border:1px solid var(--line); color:var(--muted); border-radius:16px; padding:12px 16px; font-size:.84rem; background:#fffefa; text-align:left}
+#items .dash-metrics strong {font-size:clamp(1.3rem,4vw,1.75rem); color:var(--jade); line-height:1.4}
+#items .dash-metrics>:first-child {background:var(--jade); color:#ddfbf6}
+#items .dash-metrics>:first-child strong {color:white}
+#items .dash-metrics button {background:var(--mint); border-color:#c1dbcb}
+#items .dash button:hover:not(:disabled) {box-shadow:inset 0 0 0 2px var(--jade)}
+.dash-periods {margin-bottom:.8rem}
+#items .dash-periods button {font-size:.8rem; min-height:36px; padding:0 13px}
+#items .dash-periods button[aria-pressed=true] {background:var(--jade); color:#fff}
+.dash-bars {display:flex; height:128px; align-items:stretch; margin:10px 0 26px; background:repeating-linear-gradient(to top,var(--line) 0 1px,transparent 1px 25%)}
+#items .dash-bars button {display:flex; align-items:flex-end; flex:1; position:relative; padding:0; min-width:0; background:none; border-radius:4px}
+.dash-bars i {border-radius:4px 4px 0 0; width:min(65%,2rem); background:#47917e}
+.dash-bars button:last-child i {background:var(--accent)}
+.dash-bars .dash-unavailable {border-top:2px dotted #a6ada3; background:transparent}
+.dash-bars span {position:absolute; top:100%; color:var(--muted); font-size:.68rem; white-space:nowrap}
+.dash-bars button:first-child span {left:0}
+.dash-bars button:last-child span {right:0}
+.dash output,.dash-build {display:block; color:var(--jade); font-size:.87rem; margin:8px 0}
+.dash-rank {display:flex; justify-content:space-between; align-items:baseline; gap:1rem; padding:8px 0; font-size:.9rem}
+.dash-rank a {text-decoration:none; overflow:hidden; white-space:nowrap; text-overflow:ellipsis}
+.dash-rank a:hover {text-decoration:underline}
+#items .dash-activity {display:flex; width:100%; flex-direction:column; align-items:flex-start; text-align:left; padding:9px 0; border-radius:6px; background:none; color:var(--ink)}
+#items .dash-activity span {display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; white-space:pre-wrap}
+.dash-activity+.dash-activity,.dash-rank+.dash-rank {border-top:1px dashed var(--line)}
+.dash meter {display:block; width:100%; height:1rem}
+.dash meter+small {margin-top:12px}
+.dash button+div:not(.dash-bars) {margin-top:12px; font-size:.86rem}
+.dash-scroll {overflow-x:auto; padding:8px 3px; scrollbar-width:thin}
+.dash-heat {display:grid; grid-auto-flow:column; grid-template-rows:repeat(7,11px); grid-auto-columns:11px; gap:3px; width:max-content}
+#items .dash-heat>* {display:block; min-height:0; height:11px; padding:0; border-radius:3px; background:#e7ece4}
+#items .dash-heat [data-level="1"] {background:#a7d7bd}
+#items .dash-heat [data-level="2"] {background:#63ae90}
+#items .dash-heat [data-level="3"] {background:#30866c}
+#items .dash-heat [data-level="4"] {background:#0a5b4c}
+.dash-notify {display:flex; gap:1rem; align-items:center; justify-content:space-between}
+.dash-notify button {flex:none}
+@media (min-width:640px) {.dash-metrics {grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:580px) {.dash-grid {grid-template-columns:minmax(0,1fr)} .dash-notify {align-items:flex-start; flex-direction:column}}
