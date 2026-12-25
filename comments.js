@@ -44,13 +44,17 @@
       #post-comment .reaction-action .reaction-icon {display:inline-flex;flex:none;width:1.05em;height:1.05em}
       #post-comment .reaction-action .reaction-icon svg {display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
       #post-comment .reaction-action .reaction-count {min-width:1em;text-align:center;font-variant-numeric:tabular-nums}
-      #post-comment .reader-meta .reaction-action:hover:not(:disabled) {color:var(--theme-color,#17689d);border-color:rgba(73,177,245,.5);background:rgba(73,177,245,.08)}
+      #post-comment .reader-meta .reaction-action:hover:not(:disabled):not(.active-like):not(.active-dislike) {color:var(--theme-color,#17689d);border-color:rgba(73,177,245,.5);background:rgba(73,177,245,.08)}
       #post-comment .reader-meta .reaction-action.active-like {color:#17689d;border-color:rgba(73,177,245,.5);background:rgba(73,177,245,.12)}
       #post-comment .reader-meta .reaction-action.active-dislike {color:#c66b31;border-color:rgba(198,107,49,.45);background:rgba(198,107,49,.11)}
+      #post-comment .reader-meta .reaction-action.active-like:hover:not(:disabled) {color:#17689d;border-color:rgba(73,177,245,.65);background:rgba(73,177,245,.17)}
+      #post-comment .reader-meta .reaction-action.active-dislike:hover:not(:disabled) {color:#c66b31;border-color:rgba(198,107,49,.6);background:rgba(198,107,49,.16)}
       #post-comment .reader-meta .reaction-action:disabled {opacity:.58;cursor:default}
       #post-comment .reader-meta .reaction-action[aria-pressed='true']:disabled {opacity:1}
       [data-theme='dark'] #post-comment .reader-meta .reaction-action.active-like {color:#80ceff;border-color:rgba(128,206,255,.38);background:rgba(128,206,255,.12)}
       [data-theme='dark'] #post-comment .reader-meta .reaction-action.active-dislike {color:#f3a579;border-color:rgba(243,165,121,.4);background:rgba(243,165,121,.12)}
+      [data-theme='dark'] #post-comment .reader-meta .reaction-action.active-like:hover:not(:disabled) {color:#80ceff;border-color:rgba(128,206,255,.55);background:rgba(128,206,255,.18)}
+      [data-theme='dark'] #post-comment .reader-meta .reaction-action.active-dislike:hover:not(:disabled) {color:#f3a579;border-color:rgba(243,165,121,.55);background:rgba(243,165,121,.18)}
       #post-comment .reader-meta .reaction-note {font-size:.9em;color:var(--grey,#777)}
       #post-comment .answers {margin-left:clamp(.9rem,5vw,3.05rem)}
       #post-comment .answers[hidden] {display:none}
@@ -209,18 +213,17 @@
     const wrap = element('span', '', 'reaction-actions')
     const note = element('span', '', 'reaction-note')
     note.setAttribute('role', 'status')
-    const make = (kind, icon, title) => {
+    const make = (kind, icon) => {
       const button = element('button', '', `reaction-action reaction-${kind}`)
       button.type = 'button'
-      button.title = title
       const glyph = element('span', '', 'reaction-icon')
       glyph.setAttribute('aria-hidden', 'true')
       glyph.innerHTML = metaIcons[icon]
       button.append(glyph, element('span', '', 'reaction-count'))
       return button
     }
-    const like = make('like', 'like', '匿名点赞，每个 IP 对每条评论只能点一次')
-    const dislike = make('dislike', 'dislike', '匿名点踩，每个 IP 对每条评论只能点一次')
+    const like = make('like', 'like')
+    const dislike = make('dislike', 'dislike')
     let busy = false
     function sync(fresh) {
       if (fresh) {
@@ -232,20 +235,21 @@
       dislike.classList.toggle('active-dislike', item.reaction === -1)
       like.setAttribute('aria-pressed', String(item.reaction === 1))
       dislike.setAttribute('aria-pressed', String(item.reaction === -1))
-      like.setAttribute('aria-label', `点赞，当前 ${item.likes} 个赞`)
-      dislike.setAttribute('aria-label', `点踩，当前 ${item.dislikes} 个踩`)
+      like.setAttribute('aria-label', `${item.reaction === 1 ? '取消点赞' : '点赞'}，当前 ${item.likes} 个赞`)
+      dislike.setAttribute('aria-label', `${item.reaction === -1 ? '取消点踩' : '点踩'}，当前 ${item.dislikes} 个踩`)
       like.querySelector('.reaction-count').textContent = String(item.likes)
       dislike.querySelector('.reaction-count').textContent = String(item.dislikes)
-      like.disabled = dislike.disabled = busy || item.reaction !== 0
+      like.disabled = dislike.disabled = busy
     }
     async function vote(value) {
-      if (busy || item.reaction !== 0) return
+      if (busy) return
+      const next = item.reaction === value ? 0 : value
       busy = true
       note.textContent = ''
       sync()
       try {
         const result = await call(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ action: 'react', path, id: item.id, value }) })
+          body: JSON.stringify({ action: 'react', path, id: item.id, value: next }) })
         sync(result)
       } catch (error) {
         if (error.result?.reaction !== undefined) sync(error.result)

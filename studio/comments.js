@@ -234,12 +234,12 @@ async function reactionCounts(env, commentId) {
   return { likes: Number(row?.likes) || 0, dislikes: Number(row?.dislikes) || 0 }
 }
 
-// Anonymous thumbs up/down: no token, but every IP gets exactly one immutable
-// choice (like OR dislike) per visible ordinary comment.
+// Anonymous thumbs up/down: no token. Every IP keeps at most one vote (like OR
+// dislike) per visible ordinary comment, and can cancel it or switch sides.
 async function react(request, env, data) {
   const path = pagePath(data.path)
   if (!path || path === questionPath) return error('无效的点赞请求')
-  if (data.value !== 1 && data.value !== -1) return error('请选择点赞或点踩')
+  if (data.value !== 1 && data.value !== -1 && data.value !== 0) return error('请选择点赞、点踩或取消')
   if (!Number.isSafeInteger(data.id) || data.id <= 0) return error('留言编号无效')
   const ip = source(request.headers.get('CF-Connecting-IP'))
   if (!ip || !(env.IP_SECRET?.length >= 32)) return error('留言服务暂不可用', 503)
@@ -248,16 +248,32 @@ async function react(request, env, data) {
   ).bind(data.id, questionKey).first()
   if (!target || target.path !== path) return error('留言不存在或不可见', 404)
   const viewer = await fingerprint(env.IP_SECRET, 'reaction:' + ip.key)
+  if (data.value === 0) {
+    await env.DB.prepare('DELETE FROM comment_reactions WHERE comment_id = ?1 AND ip_hash = ?2')
+      .bind(data.id, viewer).all()
+    const counts = await reactionCounts(env, data.id)
+    return Response.json({ ok: true, reaction: 0, ...counts })
+  }
   const inserted = await env.DB.prepare(`INSERT INTO comment_reactions (comment_id, ip_hash, value, created_ms)
     VALUES (?1, ?2, ?3, ?4) ON CONFLICT(comment_id, ip_hash) DO NOTHING RETURNING value`)
     .bind(data.id, viewer, data.value, Date.now()).first()
-  const counts = await reactionCounts(env, data.id)
-  if (inserted) return Response.json({ ok: true, reaction: inserted.value, ...counts }, { status: 201 })
+  if (inserted) {
+    const counts = await reactionCounts(env, data.id)
+    return Response.json({ ok: true, reaction: inserted.value, ...counts }, { status: 201 })
+  }
   const existing = await env.DB.prepare('SELECT value FROM comment_reactions WHERE comment_id = ?1 AND ip_hash = ?2')
     .bind(data.id, viewer).first()
   if (!existing) return error('操作失败，请稍后重试', 503)
-  if (existing.value === data.value) return Response.json({ ok: true, reaction: existing.value, ...counts })
-  return Response.json({ error: '每个 IP 对同一条评论只能点赞或点踩一次', reaction: existing.value, ...counts }, { status: 409 })
+  if (existing.value === data.value) {
+    const counts = await reactionCounts(env, data.id)
+    return Response.json({ ok: true, reaction: existing.value, ...counts })
+  }
+  // Switching sides replaces the existing row, so one IP never holds two votes.
+  const changed = await env.DB.prepare('UPDATE comment_reactions SET value = ?3, created_ms = ?4 WHERE comment_id = ?1 AND ip_hash = ?2 RETURNING value')
+    .bind(data.id, viewer, data.value, Date.now()).first()
+  if (!changed) return error('操作失败，请稍后重试', 503)
+  const counts = await reactionCounts(env, data.id)
+  return Response.json({ ok: true, reaction: changed.value, ...counts })
 }
 
 async function list(env, params, admin, request) {
