@@ -11,6 +11,13 @@ body, button, input, textarea, select {
 #nav .site-name { font-style: italic; letter-spacing: .035em; }
 #nav .site-page > span { font-size: 1rem; }
 html:lang(en) #nav .site-page > span { letter-spacing: .025em; }
+@media (max-width: 768px) {
+  #post-info #post-meta .meta-firstline .post-meta-categories,
+  #post-info #post-meta .post-meta-views {
+    display: inline-block;
+    white-space: nowrap;
+  }
+}
 
 #rightside, #rightside.rightside-show {
   right: max(10px, env(safe-area-inset-right));

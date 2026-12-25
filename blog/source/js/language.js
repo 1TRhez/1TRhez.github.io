@@ -49,7 +49,7 @@
     '#rightside button:not(#language)', '#rightside a', '.search-dialog-title', '#loading-database span', '.local-search-input input',
     '#aside-content .item-headline span', '.item-name', '.card-archive-list-date', '.author-info-description', '#card-info-btn span', '.announcement_content',
     '.feed-tools', '.feed-tools [aria-label]:not(select)', '#feed-order-menu button', '#feed-tag-menu button:first-child',
-    '#feed-status', '#feed-more', '.feed-count', '.article-meta-label', '.post-meta-label', '#post-meta .meta-secondline > span', 'time[title]',
+    '#feed-status', '#feed-more', '.feed-count', '.article-meta-label', '.post-meta-label', '.post-meta-views', 'time[title]',
     '.post-copyright-meta', '.post-copyright-info', '.relatedPosts .headline span', '.pagination-post .info-item-1', '.proj-btn',
     '#post-comment', '#post-comment .comment-headline', '#post-comment form label', '#post-comment form small', '#post-comment [placeholder]', '#post-comment button',
     '#post-comment [role=status]', '#post-comment .load-status', '#post-comment .owner-tag', '.question-heading strong', '.question-card b', '.question-box', '.question-wall'

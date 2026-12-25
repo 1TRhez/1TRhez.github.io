@@ -50,7 +50,10 @@ test('article views: origin, published paths, parallel visits, expiry and aggreg
 })
 
 test('a hidden tab registers one read only once it becomes visible', async t => {
-  const { window } = new JSDOM('<div id="post-meta"><div class="meta-secondline"></div></div>', { url: blog + path })
+  const { window } = new JSDOM(`<div id="post-meta">
+    <div class="meta-firstline"><span class="post-meta-categories"><span class="post-meta-separator">|</span><a class="post-meta-categories">技术笔记</a></span></div>
+    <div class="meta-secondline"></div>
+  </div>`, { url: blog + path })
   t.after(() => window.close())
   const { document, location } = window
   Object.defineProperty(document, 'currentScript', { value: { dataset: { api: 'https://api.example.com' } } })
@@ -62,6 +65,9 @@ test('a hidden tab registers one read only once it becomes visible', async t => 
   for (let i = 0; i < 2; i++) document.dispatchEvent(new window.Event('visibilitychange'))
   await new Promise(setImmediate)
   assert.equal(mock.mock.callCount(), 1)
-  assert.equal(document.querySelector('.meta-secondline > :first-child').className, 'post-meta-separator')
-  assert.equal(document.querySelector('.meta-secondline > :last-child').textContent.trim(), '阅读 27')
+  const firstline = document.querySelector('.meta-firstline')
+  assert.equal(firstline.lastElementChild.previousElementSibling.className, 'post-meta-separator')
+  assert.equal(firstline.lastElementChild.className, 'post-meta-views')
+  assert.equal(firstline.lastElementChild.textContent.trim(), '阅读 27')
+  assert.equal(document.querySelector('.meta-secondline').children.length, 0)
 })

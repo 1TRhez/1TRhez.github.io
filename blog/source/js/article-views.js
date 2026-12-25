@@ -1,6 +1,6 @@
 (() => {
   const api = document.currentScript.dataset.api
-  const meta = document.querySelector('#post-meta .meta-secondline')
+  const meta = document.querySelector('#post-meta .meta-firstline')
   if (!api || !meta) return
   async function count() {
     if (document.hidden) return
@@ -17,8 +17,9 @@
       icon.className = 'far fa-eye fa-fw post-meta-icon'
       icon.setAttribute('aria-hidden', 'true')
       const label = document.createElement('span')
+      label.className = 'post-meta-views'
       label.append(icon, ` 阅读 ${total.toLocaleString('zh-CN')}`)
-      // Butterfly hides the first separator on desktop, but needs it on mobile.
+      // Keep the read count beside the date and category labels on the first line.
       const separator = document.createElement('span')
       separator.className = 'post-meta-separator'
       separator.textContent = '|'

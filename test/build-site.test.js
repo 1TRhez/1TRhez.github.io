@@ -28,7 +28,7 @@ test('Hexo publishes a new Shanghai-dated post, isolates private files and toggl
   const source = join(dir, 'blog/source/_posts/build-example.md')
   const pinned = join(dir, 'blog/source/_posts/pinned-example.md')
   writeFileSync(pinned, renderPost({}, {
-    title: '置顶旧文', tags: ['置顶标签'], categories: [], sticky: 9,
+    title: '置顶旧文', tags: ['置顶标签'], categories: [], sticky: 1000,
     description: '', body: '<u>下划线</u>和~~删除~~\n\n---\n\n- [ ] 待办\n- [x] 完成'
   }, '2001-01-01 09:10:00'))
   writeFileSync(source, renderPost({}, {
@@ -42,7 +42,7 @@ test('Hexo publishes a new Shanghai-dated post, isolates private files and toggl
   const homepage = html('index.html')
   const first = homepage('.recent-post-item').first()
   assert.equal(first.attr('data-path'), '/2001/01/01/pinned-example/')
-  assert.equal(first.attr('data-sticky'), '9')
+  assert.equal(first.attr('data-sticky'), '1000')
   assert.equal(first.find('.feed-count').length, 1)
   assert.equal(first.find('.article-meta__tags').text(), '置顶标签')
   const body = html('2001/01/01/pinned-example/index.html')('#article-container')
@@ -52,6 +52,7 @@ test('Hexo publishes a new Shanghai-dated post, isolates private files and toggl
   assert.equal(body.find('input[type=checkbox][disabled]').length, 2)
   assert.equal(body.find('input[checked]').length, 1)
   assert.equal(post('#post-meta .meta-secondline').length, 1)
+  assert.equal(post('#post-meta .meta-firstline').length, 1)
   assert.equal(post('#busuanzi_value_page_pv').length, 0)
   assert.equal(post('script[src="/js/article-views.js"]').attr('data-api'), 'https://comments.example.com')
   for (const listing of ['index.html', 'page/2/index.html']) {
