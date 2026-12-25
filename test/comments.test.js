@@ -301,7 +301,8 @@ test('anonymous questions share verification and cooldown but never expose visit
   const patch = data => call(admin + '/1', 'PATCH', data)
   assert.equal((await patch({ status: 'approved' })).code, 409)
   assert.equal((await patch({ reply: ' 回答 ' })).code, 200)
-  assert.deepEqual((await call(wall)).items, [{ ...shared, reply: '回答' }])
+  const askedOn = new Date(row.created_ms + 8 * 3600000).toISOString().slice(0, 10)
+  assert.deepEqual((await call(wall)).items, [{ ...shared, reply: '回答', askedOn }])
   assert.deepEqual((await call('/api/comments?path=/about/')).items.map(i => i.id), [2])
   assert.equal((await patch({ status: 'spam' })).code, 200)
   assert.deepEqual((await call(wall)).items, [])
@@ -378,7 +379,7 @@ for (const cap of [false, true]) test(`About keeps anonymous questions separate 
     }
     if (url.searchParams.get('path') === path) return Response.json({ cap, siteKey: 'test', questions: true, items: [
       { id: 5, question: true, body: '未回答', reply: '' },
-      { id: 4, question: true, body: '<img src=x>', reply: '回答一', location: '不展示' },
+      { id: 4, question: true, body: '<img src=x>', reply: '回答一', askedOn: '2026-12-25', location: '不展示' },
       { id: 3, question: true, body: '第二问', reply: '回答二' },
       { id: 2, name: '旧留言', body: '不展示', reply: '已回复' }
     ] })
@@ -398,6 +399,8 @@ for (const cap of [false, true]) test(`About keeps anonymous questions separate 
   await new Promise(setImmediate)
   const [questions, ordinary] = document.querySelectorAll('#about-discussion .about-panel')
   assert.equal(questions.querySelectorAll('.question-card').length, 2)
+  assert.equal(questions.querySelectorAll('.question-card time').length, 1)
+  assert.equal(questions.querySelector('.question-card time').dateTime, '2026-12-25')
   assert.match(questions.textContent, /<img src=x>/)
   assert.doesNotMatch(questions.textContent, /普通留言|不展示|未回答/)
   assert.equal(questions.querySelector('img,input'), null)

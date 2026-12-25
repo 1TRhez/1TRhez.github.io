@@ -70,6 +70,8 @@
       [data-theme='dark'] #post-comment .question-card b {color:#80ceff}
       #post-comment .question-card div {white-space:pre-wrap;overflow-wrap:anywhere}
       #post-comment .question-card div + b {display:block;margin-top:.75rem}
+      #post-comment .question-card {display:flex;flex-direction:column}
+      #post-comment .question-card time {margin-top:auto;padding-top:.45rem;text-align:right;font-size:.78rem;line-height:1.4;color:var(--font-color,#555);opacity:.72;font-variant-numeric:tabular-nums}
       #post-comment .question-box [hidden] {display:none}
       #post-comment .question-box .verification:not(:empty) {flex:0 0 min(100%, 230px);min-width:0}
       #post-comment .question-box cap-widget {display:block;width:100%;--cap-widget-width:100%}
@@ -644,6 +646,12 @@
           card.tabIndex = 0
           card.append(element('b', '匿名问'), element('div', item.body),
             element('b', '1TRhez 答'), element('div', item.reply))
+          if (item.askedOn) {
+            const date = element('time', item.askedOn)
+            date.dateTime = item.askedOn
+            date.title = `提问日期：${item.askedOn}`
+            card.append(date)
+          }
           wall.append(card)
         }
         wall.hidden = !wall.childElementCount

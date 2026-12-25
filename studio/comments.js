@@ -289,7 +289,9 @@ async function list(env, params, admin, request) {
   `).bind(...args).all()
   const items = results.map(({ created_ms, is_owner, parent_id, parent_name, excerpt, location, ip, browser, device, status, ...item }) => item.path === questionKey ? {
     id: item.id, question: true, path: questionPath, body: item.body, reply: item.reply,
-    ...(admin ? { status, createdAt: new Date(created_ms).toISOString() } : {})
+    ...(admin ? { status, createdAt: new Date(created_ms).toISOString() } : {
+      askedOn: new Date(created_ms).toLocaleDateString('sv-SE', { timeZone: 'Asia/Shanghai' })
+    })
   } : ({
     ...(parent_id ? { parentId: parent_id, parentName: parent_name, excerpt } : {}),
     ...item,
