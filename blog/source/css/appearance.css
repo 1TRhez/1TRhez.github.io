@@ -46,3 +46,124 @@ html.theme-wave, .theme-wave *, .theme-wave *::before, .theme-wave *::after { tr
 @media (prefers-reduced-motion: reduce) {
   #darkmode:hover svg { transform: none; }
 }
+
+/* Night palette. Base → card → nested panel → floating controls. */
+html[data-theme=dark] {
+  color-scheme: dark;
+  --global-bg: #191b1f;
+  --card-bg: #23262c;
+  --panel: #2c3038;
+  --floating: #373d47;
+  --line: #515b68;
+  --font-color: #dce1e9;
+  --text-highlight-color: #edf1f7;
+  --white: #f1f4fa;
+  --card-meta: #b6c0ce;
+  --grey: var(--card-meta);
+  --light-grey: #e4e9f1;
+  --dark-grey: var(--line);
+  --theme-color: #92d4ff;
+  --accent-fill: #275d80;
+  --default-bg-color: var(--theme-color);
+  --pseudo-hover: var(--theme-color);
+  --hr-before-color: var(--card-meta);
+  --hr-border: var(--line);
+  --card-box-shadow: 0 4px 14px #090d1338;
+  --card-hover-box-shadow: 0 8px 24px #090d1366;
+  --mark-bg: rgba(14,18,25,.65);
+  --search-bg: var(--floating);
+  --search-input-color: var(--font-color);
+  --search-a-color: var(--theme-color);
+  --sidebar-bg: var(--panel);
+  --sidebar-menu-bg: var(--floating);
+  --reward-pop: var(--floating);
+  --btn-bg: var(--floating);
+  --btn-color: var(--text-highlight-color);
+  --btn-hover-color: #405974;
+  --text-bg-hover: #35495d;
+  --toc-link-color: var(--font-color);
+  --blockquote-bg: var(--panel);
+  --blockquote-color: var(--font-color);
+  --tab-border-color: var(--line);
+  --tab-button-bg: var(--panel);
+  --tab-button-active-bg: var(--floating);
+  --tab-button-hover-bg: var(--btn-hover-color);
+  --tab-button-color: var(--font-color);
+  --timeline-bg: var(--panel);
+  --hl-bg: #1c2026;
+  --hl-color: var(--font-color);
+  --hltools-bg: var(--panel);
+  --hltools-color: var(--card-meta);
+  --hlnumber-bg: var(--hl-bg);
+  --hlnumber-color: #a3afbf;
+  --hlscrollbar-bg: #687688;
+  --zoom-bg: var(--global-bg);
+  --preloader-bg: var(--global-bg);
+  --scrollbar-color: #687688;
+}
+[data-theme=dark] .read-mode {
+  --readmode-light-color: var(--global-bg);
+  --font-color: #dce1e9;
+  --exit-btn-bg: var(--floating);
+}
+[data-theme=dark] :is(#page-header, #footer) { background-color: #26374b; }
+html[data-theme=dark] #page-header:is(.nav-fixed,.not-top-img) > #nav {
+  background: #303640f7;
+  box-shadow: var(--card-box-shadow);
+}
+[data-theme=dark] #rightside > div > :is(button,a) { box-shadow: var(--card-box-shadow); }
+[data-theme=dark] :is(.feed-menu, #nav .menus_item_child) { background: var(--floating); }
+@media (max-width:900px) {
+  html[data-theme=dark] #card-toc { background: var(--floating); }
+}
+html[data-theme=dark] .feed-tools {
+  --picker-ink: #a8ddff;
+  --picker-line: #56616f;
+  --picker-tint: #294b65;
+  --picker-hover: #3a5269;
+}
+[data-theme=dark] .feed-picker button:disabled { opacity: 1; color: var(--card-meta); }
+[data-theme=dark] #pagination .page-number.current,
+[data-theme=dark] #aside-content #card-toc .toc-content .toc-link.active {
+  background: var(--accent-fill); color: var(--white);
+}
+/* Hexo generates random inline tag backgrounds; keep a predictable foreground pair. */
+[data-theme=dark] .tag-cloud-list > a {
+  filter: none; background: #30455a !important; color: #b5e2ff;
+}
+[data-theme=dark] .tag-cloud-list > a:nth-child(3n+2) { background: #453b56 !important; color: #e1ceff; }
+[data-theme=dark] .tag-cloud-list > a:nth-child(3n) { background: #274744 !important; color: #aff0db; }
+[data-theme=dark] .tag-cloud-list:hover > a:not(:hover) { opacity: 1; }
+[data-theme=dark] .tag-cloud-list > a:hover { background: var(--btn-hover-color) !important; }
+[data-theme=dark] #article-container a:not([class]),
+[data-theme=dark] .proj-name a:hover, [data-theme=dark] :is(.proj-tag,.proj-btn) { color: var(--theme-color); }
+[data-theme=dark] .container :not(pre) > code { background: var(--panel); color: #ffb9bf; }
+[data-theme=dark] .container pre > code { background: var(--hl-bg); color: var(--hl-color); }
+[data-theme=dark] table :is(th,td), [data-theme=dark] table { border-color: var(--line); }
+[data-theme=dark] .friend-apply {
+  --fa-note-bg: var(--panel); --fa-note-color: var(--font-color);
+  --fa-frame-border: var(--line); --fa-code-bg: var(--hl-bg);
+}
+[data-theme=dark] #article-container .friend-apply-sample,
+[data-theme=dark] .proj-card { background: var(--panel); }
+[data-theme=dark] :is(.proj-sub,.proj-back) { opacity: 1; color: var(--card-meta); }
+[data-theme=dark] :is(.proj-cover,.proj-btn.is-primary) { background: var(--accent-fill); color: var(--white); }
+
+/* Comment styles mount after the page stylesheet. Separate borders from metadata. */
+html[data-theme=dark] #post-comment { --light-grey: var(--line); border-color: var(--line); }
+html[data-theme=dark] #post-comment .about-panel { background: var(--panel); }
+html[data-theme=dark] #post-comment .question-card { background: var(--floating); }
+html[data-theme=dark] #post-comment .question-card time { opacity: 1; color: var(--card-meta); }
+html[data-theme=dark] #post-comment .name-warning { color: #ffc08b; }
+html[data-theme=dark] #post-comment :is(button:not(.reaction-action,.reply-action),.owner-tag) {
+  background: var(--accent-fill); color: var(--white);
+}
+html[data-theme=dark] #post-comment button:disabled { opacity: 1; color: #d0d9e4; }
+html[data-theme=dark] #post-comment .reader-meta .reaction-action.active-dislike { color: #ffc49e; }
+html[data-theme=dark] #post-comment :is(input[type=text],textarea) { background: var(--card-bg); border-color: #748093; }
+[data-theme=dark] :is(input,textarea)::placeholder { opacity: 1; color: var(--card-meta); }
+
+/* Reduce paper-white glare, including article covers. Keep shadows above black. */
+[data-theme=dark] :is(#article-container,#recent-posts,.proj-page,.aside-list) img:not(.avatar-img) {
+  filter: brightness(.84) contrast(.94);
+}
