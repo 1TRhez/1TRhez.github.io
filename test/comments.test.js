@@ -403,8 +403,9 @@ test('plain-text moderation heuristics and 30-item descending cursor pages', asy
   }
 })
 
-for (const cap of [false, true]) test(`About keeps anonymous questions separate from comments (${cap ? 'Cap' : 'Turnstile'})`, async t => {
-  const { window } = new JSDOM('<div id="about-discussion"></div>', { url: 'https://blog.example/about/' })
+for (const page of ['about', 'questions']) for (const cap of [false, true]) test(`${page} loads only its own form (${cap ? 'Cap' : 'Turnstile'})`, async t => {
+  const id = page === 'about' ? 'about-discussion' : 'anonymous-questions'
+  const { window } = new JSDOM(`<div id="${id}"></div>`, { url: `https://blog.example/${page}/` })
   const { document, location } = window
   Object.defineProperty(document, 'currentScript', { value: { dataset: { api: 'https://api.example' } } })
   Object.assign(globalThis, { document, window, location })
@@ -414,11 +415,13 @@ for (const cap of [false, true]) test(`About keeps anonymous questions separate 
   })
   const path = '/about/questions/'
   const sent = []
+  const reads = []
   t.mock.method(globalThis, 'fetch', async (url, init) => {
     if (init.method === 'POST') {
       sent.push(JSON.parse(init.body))
       return Response.json({ status: 'pending' }, { status: 201 })
     }
+    reads.push(url.searchParams.get('path'))
     if (url.searchParams.get('path') === path) return Response.json({ cap, siteKey: 'test', questions: true, items: [
       { id: 5, question: true, body: '未回答', reply: '' },
       { id: 4, question: true, body: '<img src=x>', reply: '回答一', askedOn: '2026-12-25', location: '不展示' },
@@ -437,32 +440,40 @@ for (const cap of [false, true]) test(`About keeps anonymous questions separate 
     script.onload()
   })
   if (cap) window.customElements.define('cap-widget', class extends window.HTMLElement { reset() {} })
-  await import('../comments.js?about=' + cap)
+  await import(`../comments.js?${page}=${cap}`)
   await new Promise(setImmediate)
-  const [questions, ordinary] = document.querySelectorAll('#about-discussion .about-panel')
+  assert.deepEqual(reads, [page === 'about' ? '/about/' : path])
+  assert.equal(document.querySelectorAll('form').length, 1)
+  const questions = document.querySelector('.question-box')
+  if (page === 'about') {
+    assert.equal(questions, null)
+    const ordinary = document.querySelector('#about-discussion .about-panel')
+    assert.match(ordinary.textContent, /普通留言/)
+    ordinary.querySelector('input').value = '读者昵称'
+    const body = ordinary.querySelector('textarea')
+    body.value = '想留言'
+    body.dispatchEvent(new window.Event('input'))
+    await new Promise(setImmediate)
+    if (cap) assert.ok(ordinary.querySelector('#comment-cap'))
+    assert.equal(ordinary.querySelector('button[type=submit]').disabled, false)
+    return
+  }
   assert.equal(questions.querySelectorAll('.question-card').length, 2)
   assert.equal(questions.querySelectorAll('.question-card time').length, 1)
   assert.equal(questions.querySelector('.question-card time').dateTime, '2026-12-25')
   assert.match(questions.textContent, /<img src=x>/)
   assert.doesNotMatch(questions.textContent, /普通留言|不展示|未回答/)
   assert.equal(questions.querySelector('img,input'), null)
-  assert.match(ordinary.textContent, /普通留言/)
-  ordinary.querySelector('input').value = '读者昵称'
-  for (const panel of [questions, ordinary]) {
-    const body = panel.querySelector('textarea')
-    body.value = panel === questions ? '我想提问' : '想留言'
-    body.dispatchEvent(new window.Event('input'))
-  }
+  const body = questions.querySelector('textarea')
+  body.value = '我想提问'
+  body.dispatchEvent(new window.Event('input'))
   await new Promise(setImmediate)
   if (cap) {
     assert.equal(scripts.filter(src => src.endsWith('/cap.min.js')).length, 1)
-    assert.ok(ordinary.querySelector('#comment-cap'))
     questions.querySelector('cap-widget').dispatchEvent(new window.CustomEvent('solve', { detail: { token: 'ask' } }))
   }
   questions.querySelector('button[type=submit]').click()
   await new Promise(setImmediate)
   assert.deepEqual(sent, [{ path, question: true, body: '我想提问', token: cap ? 'cap:ask' : 'ask' }])
   assert.match(questions.textContent, /问题已送达/)
-  assert.equal(ordinary.querySelector('textarea').value, '想留言')
-  assert.equal(ordinary.querySelector('button[type=submit]').disabled, false)
 })

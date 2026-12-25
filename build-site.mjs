@@ -59,7 +59,7 @@ for (const entry of readdirSync(generated, { recursive: true, withFileTypes: tru
   const script = name => `<script defer src="/${name}.js" data-api="${api}"></script>`
   let tag = feed ? script('js/feed') : ''
   if (api && post) tag += script('js/article-views')
-  if (api && (post || ['about/index.html','friends/index.html','moments/index.html','changes/index.html'].includes(path))) tag += script('comments')
+  if (api && (post || ['about/index.html','questions/index.html','friends/index.html','moments/index.html','changes/index.html'].includes(path))) tag += script('comments')
   const features = ['reader','discover','luna','series','space','status']
   const head = features.map(name => `<link rel="stylesheet" href="/css/${name}.css">`).join('') +
     '<link rel="manifest" href="/site.webmanifest"><link rel="alternate" type="application/rss+xml" title="1TRhez RSS" href="/rss.xml">'

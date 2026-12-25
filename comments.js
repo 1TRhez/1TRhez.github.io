@@ -2,17 +2,21 @@
 ;(() => {
   const api = document.currentScript?.dataset.api
   const about = /^\/about(?:\/index\.html|\/)?$/.test(location.pathname) && document.getElementById('about-discussion')
+  const questions = /^\/questions(?:\/index\.html|\/)?$/.test(location.pathname) && document.getElementById('anonymous-questions')
   const friend = document.querySelector('.friend-apply')
   const moment = new URLSearchParams(location.search).get('id')
   const single = /^[a-f0-9-]{36}$/.test(moment) && document.getElementById('orbit-moments')
   const changes = document.getElementById('orbit-changes')
-  const post = about || friend || changes?.parentElement || single?.parentElement || document.getElementById('post')
+  const post = questions || about || friend || changes?.parentElement || single?.parentElement || document.getElementById('post')
   if (!post || !api || document.getElementById('post-comment')) return
   const endpoint = new URL('/api/comments', api)
   const path = changes ? '/2026/04/18/My-First-Blog/' : single ? `/moments/${moment}/` : location.pathname
   const root = document.createElement('section')
   root.id = 'post-comment'
-  root.setAttribute('aria-label', '留言区')
+  root.setAttribute('aria-label', questions ? '匿名问答' : '留言区')
+  const scripts = new Map()
+  const asset = file => new URL('/vendor/' + file, api).href
+  const turnstileURL = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
   // Static markup only. All comment and server text is inserted via textContent.
   root.innerHTML = `
     <style>
@@ -77,6 +81,7 @@
       #post-comment .branch {margin-left:.8rem;padding-left:clamp(.55rem,2vw,1.25rem);border-left:1px solid var(--light-grey,#ddd)}
       #post-comment .mention {color:var(--theme-color,#17689d)}
       #about-discussion #post-comment {border:0;padding:0}
+      #anonymous-questions #post-comment {margin:0;border:0;padding:0}
       #post-comment .about-panel {padding:clamp(.8rem,3vw,1.5rem);border:1px solid var(--light-grey,#ddd);border-radius:1rem;background:var(--card-bg,#fff);min-width:0;box-shadow:0 5px 18px #1634560a}
       #post-comment .question-box {margin-bottom:1.5rem;background:linear-gradient(135deg,rgba(73,177,245,.1),transparent 60%),var(--card-bg,#fff)}
       #post-comment .question-heading {display:flex;align-items:center;gap:.5rem;margin:1.25rem 0 .75rem}
@@ -94,7 +99,9 @@
       #post-comment .question-box .verification:not(:empty) {flex:0 0 min(100%, 230px);min-width:0}
       #post-comment .question-box cap-widget {display:block;width:100%;--cap-widget-width:100%}
       @media (prefers-reduced-motion:no-preference) { #post-comment .question-wall {scroll-behavior:smooth} }
-    </style>
+    </style>`
+  if (questions) return mountQuestions()
+  root.insertAdjacentHTML('beforeend', `
     <div class="comment-head"><div class="comment-headline">留言</div></div>
     <form>
       <div class="reply-context" hidden><span></span> <button class="reply-action" type="button">取消回复</button></div>
@@ -109,7 +116,7 @@
     </form>
     <div class="notes"></div>
     <div class="load-status" role="status"></div>
-    <button class="more-notes" type="button" hidden>加载更多</button>`
+    <button class="more-notes" type="button" hidden>加载更多</button>`)
   // Keep the form off the page until the API confirms verification is configured.
 
   const find = selector => root.querySelector(selector)
@@ -427,7 +434,6 @@
     refreshRecall()
   }
 
-  const scripts = new Map()
   function loadScript(src) {
     if (!scripts.has(src)) scripts.set(src, new Promise((resolve, reject) => {
       const script = document.createElement('script')
@@ -438,7 +444,6 @@
     }))
     return scripts.get(src)
   }
-  const asset = file => new URL('/vendor/' + file, api).href
   async function capWidget() {
     window.CAP_CUSTOM_WASM_URL = asset('wasm-hashes.min.js')
     await loadScript(asset('cap.min.js'))
@@ -505,7 +510,6 @@
     if (window.turnstile) return mount()
     loadScript(turnstileURL).then(mount, failed)
   }
-  const turnstileURL = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
 
   async function call(url, options) {
     const response = await fetch(url, { credentials: 'omit', cache: 'no-store',
@@ -604,6 +608,7 @@
     }
   }
   function mountQuestions() {
+    // Keep the original API key so existing questions and replies stay visible.
     const path = '/about/questions/'
     const panel = element('section', '', 'about-panel question-box')
     panel.setAttribute('aria-label', '匿名问答')
@@ -732,16 +737,17 @@
         more.hidden = false
       }
     }
-    const ordinary = element('section', '', 'about-panel')
-    ordinary.append(...root.querySelectorAll(':scope > :not(style)'))
-    root.append(panel, ordinary)
+    root.append(panel)
     post.append(root)
     more.onclick = loadQuestions
     loadQuestions()
   }
   if (about) {
     form.style.display = 'none'
-    mountQuestions()
+    const ordinary = element('section', '', 'about-panel')
+    ordinary.append(...root.querySelectorAll(':scope > :not(style)'))
+    root.append(ordinary)
+    post.append(root)
   }
   load()
 })()

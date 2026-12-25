@@ -61,6 +61,10 @@ test('Hexo publishes a new Shanghai-dated post, isolates private files and toggl
   }
   assert.equal(html('about/index.html')('script[src="/comments.js"]').length, 1)
   assert.equal(html('about/index.html')('#about-discussion').length, 1)
+  const questions = html('questions/index.html')
+  assert.equal(questions('#anonymous-questions').length, 1)
+  assert.equal(questions('script[src="/comments.js"]').attr('data-api'), 'https://comments.example.com')
+  assert.ok(html('index.html')('.menus_item:contains("生活") a[href="/questions/"]:contains("匿名提问")').length >= 2)
   assert.deepEqual(post('#article-container strong').toArray().map(el => post(el).text()), ['新稿正文', '“墨笺studio”'])
   assert.equal(post('#post-meta time').first().attr('datetime'), '2099-12-31T16:10:00.000Z')
   for (const page of ['', 'archives/', 'archives/2100/01/', 'tags/测试标签/', 'categories/测试分类/']) {
@@ -88,6 +92,7 @@ test('Hexo publishes a new Shanghai-dated post, isolates private files and toggl
   assert.ok(!existsSync(file(path)))
   assert.ok(!existsSync(file('comments.js')))
   assert.equal(html('about/index.html')('script[src="/comments.js"]').length, 0)
+  assert.equal(html('questions/index.html')('script[src="/comments.js"]').length, 0)
   assert.equal(html('index.html')('script[src="/js/feed.js"]').attr('data-api'), '')
   assert.equal(html('2026/12/20/guangxuan/index.html')('script[src="/comments.js"]').length, 0)
 })

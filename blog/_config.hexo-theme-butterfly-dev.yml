@@ -82,6 +82,7 @@ menu:
   生活||fas fa-moon:
     片刻: /moments/ || fas fa-feather
     相册: /gallery/ || fas fa-camera
+    匿名提问: /questions/ || fas fa-question-circle
     时间线: /timeline/ || fas fa-stream
     更新日志: /changes/ || fas fa-clock
   项目: /projects/ || fas fa-cube
