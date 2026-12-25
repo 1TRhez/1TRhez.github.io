@@ -25,7 +25,8 @@
       #post-comment .website input::placeholder {font-size:14px;color:var(--grey,#777);opacity:1}
       #post-comment .visitor-avatar {position:relative;overflow:hidden}
       #post-comment .visitor-avatar img {position:absolute;inset:0;margin:0;width:100%;height:100%;object-fit:cover;background:var(--card-bg,#fff)}
-      #post-comment a.reader-name {color:var(--theme-color,#3284bf);text-decoration:underline;text-underline-offset:3px}
+      #post-comment .reader-copy a.reader-name:any-link {color:inherit;text-decoration:none;border:0;background:none;box-shadow:none}
+      #post-comment .reader-copy a.reader-name::after {content:none}
       #post-comment input[type=text], #post-comment textarea { display: block; width: 100%; border: 1px solid var(--light-grey,#ddd); padding: .6rem .8rem; background: transparent; color: inherit; font: inherit; font-size: 16px; border-radius: .6rem }
       #post-comment textarea { resize: vertical; min-height: 6rem }
       #post-comment small { display: block; font-size: .9em; color: var(--grey,#777) }
@@ -43,7 +44,8 @@
       #post-comment .reader-note {display:flex;gap:.7rem;align-items:flex-start;margin:.35rem 0 .85rem}
       #post-comment .reader-copy {flex:1;min-width:0;line-height:1.65}
       #post-comment .reader-icon {display:grid;place-items:center;border-radius:50%;width:2.35rem;height:2.35rem;flex:none;font-weight:600;color:#fff;font-size:1rem}
-      #post-comment .reader-name {font-size:.94em;font-weight:600}
+      #post-comment .reader-name, #post-comment .reader-name bdi {font-size:.94em;font-weight:700}
+      #post-comment .reader-name bdi {font-size:inherit}
       #post-comment .reader-text {white-space:pre-wrap;margin:.2rem 0}
       #post-comment .owner-tag {display:inline-block;vertical-align:middle;margin-left:.5em;background:#17689d;color:#fff;font-size:12px;line-height:1.45;padding:0 .42em;border-radius:4px}
       #post-comment .reader-meta {display:flex;align-items:center;gap:.85em;flex-wrap:wrap;font-size:.84em;color:var(--grey,#777)}
@@ -101,7 +103,7 @@
         <label class="website">网站<input type="text" inputmode="url" autocomplete="url" autocapitalize="none" spellcheck="false" maxlength="1024" placeholder="输入网站URL或头像图片链接（可选）"></label>
       </div>
       <label>留言内容<textarea required maxlength="2000" rows="4" placeholder="写下你的想法…"></textarea></label>
-      <small>无需注册。留言将公开昵称、IP 属地（不显示具体 IP）、浏览器与设备标识和留言内容。完整 IP 仅供站长管理。网站或头像链接选填，审核后公开，头像由外站加载。昵称可重名，请认准「站长」标识。请勿填写隐私信息。</small>
+      <small>无需注册。留言将公开昵称、IP 属地（不显示具体 IP）、浏览器与设备标识和留言内容。完整 IP 仅供站长管理。网站或头像链接选填，随留言公开，头像由外站加载。昵称可重名，请认准「站长」标识。请勿填写隐私信息。</small>
       <div class="send-row"><button type="submit" disabled>发送留言</button><span class="verify-state" role="status"></span><div class="verification"></div></div>
       <div class="send-status" role="status"></div>
     </form>

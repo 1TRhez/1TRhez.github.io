@@ -19,6 +19,7 @@ function fixture(t) {
   db.exec(readFileSync(new URL('../studio/migrations/0007_comment_meta.sql', import.meta.url), 'utf8'))
   db.exec(readFileSync(new URL('../studio/migrations/0009_comment_reactions.sql', import.meta.url), 'utf8'))
   db.exec(readFileSync(new URL('../studio/migrations/0012_comment_website.sql', import.meta.url), 'utf8'))
+  db.exec(readFileSync(new URL('../studio/migrations/0011_space.sql', import.meta.url), 'utf8'))
   t.after(() => db.close())
   const env = {
     BLOG_ORIGIN: 'https://blog.example', IP_SECRET: 'a'.repeat(32),
@@ -60,8 +61,25 @@ function fixture(t) {
   return { db, env, verification, call, post }
 }
 
+test('website review defaults off, persists and cannot override other moderation', async t => {
+  const { post, call } = fixture(t)
+  const queue = admin + '?questions=0&status=approved'
+  const change = reviewWebsite => call(admin+'/settings','PATCH',{reviewWebsite})
+  assert.equal((await call(queue)).reviewWebsite,false)
+  assert.equal((await post({website:'blog.example'})).status,'approved')
+  assert.equal((await change('false')).code,400)
+  assert.equal((await change(true)).reviewWebsite,true)
+  assert.equal((await call(queue)).reviewWebsite,true)
+  assert.equal((await post({website:'blog.example/a.png',reviewWebsite:false},'192.0.2.2')).status,'pending')
+  assert.equal((await change(false)).reviewWebsite,false)
+  assert.equal((await post({website:'blog.example/a.png'},'192.0.2.3')).status,'approved')
+  assert.equal((await post({website:'blog.example',body:'https://example.com'},'192.0.2.4')).status,'pending')
+  assert.equal((await call(publicList)).reviewWebsite,undefined)
+})
+
 test('website is optional, moderated, disclosed only after approval and cleared on recall', async t => {
   const { post, call, db } = fixture(t)
+  await call(admin+'/settings','PATCH',{reviewWebsite:true})
   for (const website of ['javascript:alert(1)','http://localhost','https://a:b@example.org','https://127.0.0.1/',{}]) assert.equal((await post({website})).code,400)
   const recallKey='d'.repeat(64)
   const {id,status}=await post({website:'blog.example/about/',recallKey})

@@ -445,6 +445,25 @@ function postCard(item) {
   return card
 }
 
+function websiteReviewControl(enabled) {
+  const box = el('div', '', 'paper')
+  const toggle = button('', async () => {
+    const result = await api('comments/settings', 'PATCH', { reviewWebsite: !enabled })
+    enabled = result.reviewWebsite
+    paint()
+    toast(enabled ? '已开启网站链接审核' : '已关闭网站链接审核')
+  })
+  toggle.setAttribute('role', 'switch')
+  toggle.setAttribute('aria-label', '网站链接需审核')
+  function paint() {
+    toggle.setAttribute('aria-checked', String(enabled))
+    toggle.textContent = `网站链接需审核 · ${enabled ? '已开启' : '已关闭'}`
+  }
+  paint()
+  box.append(toggle, el('small', '仅影响新留言的「网站」栏（含头像）。正文链接、广告和冒名仍需审核。'))
+  return box
+}
+
 function commentCard(item) {
   const card = el('div', '', 'paper')
   const meta = el('div', '', 'comment-meta')
@@ -555,7 +574,7 @@ async function load(target, nextStatus = status, more = false) {
   }
   const discussion = target === 'comments' || target === 'questions'
   const endpoint = discussion ? `comments?status=${nextStatus}&questions=${target === 'questions' ? 1 : 0}` + (more ? `&before=${before}` : '') : target
-  const { items } = await (target === 'posts' ? allPosts() : api(endpoint))
+  const { items, reviewWebsite } = await (target === 'posts' ? allPosts() : api(endpoint))
   if (target === 'questions' && items.some(item => !item.question)) throw new Error('当前服务尚未支持问答，请先更新后台服务')
   if (target === 'posts') {
     const date = item => (item.date || '').replace('T', ' ')
@@ -565,13 +584,14 @@ async function load(target, nextStatus = status, more = false) {
   if (!more) {
     navigate(target)
     $('items').replaceChildren()
+    if (target === 'comments' && typeof reviewWebsite === 'boolean') $('items').append(websiteReviewControl(reviewWebsite))
   }
   for (const b of document.querySelectorAll('[data-status]')) b.setAttribute('aria-pressed', b.dataset.status === status)
   before = items.at(-1)?.id
   $('more').hidden = !discussion || items.length < 30
   const render = { drafts: draftCard, posts: postCard, comments: commentCard, questions: questionCard }[target]
   $('items').append(...items.map(render))
-  if (!$('items').childElementCount) $('items').append(el('p', '暂无内容', 'paper'))
+  if (!more && !items.length) $('items').append(el('p', '暂无内容', 'paper'))
 }
 for (const b of document.querySelectorAll('[data-page]')) b.onclick = () => run(() => {
   const target = b.dataset.page

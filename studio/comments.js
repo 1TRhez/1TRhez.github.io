@@ -161,6 +161,12 @@ async function verify(env, token) {
     result.hostname === new URL(env.BLOG_ORIGIN).hostname
 }
 
+// Reserved private record, outside the public space kinds and UUID namespace.
+async function reviewWebsite(db) {
+  const row = await db.prepare("SELECT payload FROM space_entries WHERE kind='settings' AND id=?").bind('settings:reviewWebsite').first()
+  return row?.payload === 'true'
+}
+
 function profileUrl(raw) {
   if (raw == null || raw === '') return ''
   if (typeof raw !== 'string' || raw.length > 1024) return null
@@ -191,9 +197,8 @@ async function submit(request, env, data) {
   const website = question || path === '/friends/' ? '' : profileUrl(data.website)
   if (website === null) return error('请填写有效的公开网站或头像链接，例如 https://example.com')
   if (links.length + Number(Boolean(website)) > 2) return error('每条留言最多包含两个链接')
-  const suspicious = website || links.length || /<\/?[a-z!]|加微|代刷|博彩|返利|刷单|兼职赚钱/i.test(text) ||
+  const suspicious = links.length || /<\/?[a-z!]|加微|代刷|博彩|返利|刷单|兼职赚钱/i.test(text) ||
     /站主|站长|站長|博主|管理员|admin|1tr|trhez|(?:^|[^a-z0-9])tr(?:$|[^a-z0-9])/i.test(name.normalize('NFKC').replace(/[\u200b-\u200f\ufeff]/g, ''))
-  const status = question || suspicious || path === '/friends/' || body.startsWith('【勘误】') ? 'pending' : 'approved'
   const parent = data.parentId ?? null
   if (parent !== null && (!Number.isSafeInteger(parent) || parent <= 0)) return error('回复编号无效')
   const ip = source(request.headers.get('CF-Connecting-IP'))
@@ -209,6 +214,8 @@ async function submit(request, env, data) {
   const recall = !question && validKey(data.recallKey) ? await fingerprint(env.IP_SECRET, 'recall:' + path + ':' + data.recallKey) : null
   const now = Date.now()
   // One write statement so simultaneous requests cannot both pass the check.
+  const status = question || suspicious || path === '/friends/' || body.startsWith('【勘误】') ||
+    (website && await reviewWebsite(env.DB)) ? 'pending' : 'approved'
   const row = await env.DB.prepare(`
     INSERT INTO comments (path, name, body, created_ms, location, ip_hash, status, parent_id, recall_hash, ip, browser, device, website)
     SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13
@@ -362,7 +369,8 @@ async function list(env, params, admin, request) {
     }
   }
   const ready = env.TURNSTILE_SECRET && env.IP_SECRET?.length >= 32 && env.BLOG_ORIGIN
-  return Response.json(admin ? { items } : { items, ...(wall ? { questions: true } : {}), siteKey: ready && env.TURNSTILE_SITE_KEY || '',
+  if (admin) return Response.json({ items, ...(filter === '0' ? { reviewWebsite: await reviewWebsite(env.DB) } : {}) })
+  return Response.json({ items, ...(wall ? { questions: true } : {}), siteKey: ready && env.TURNSTILE_SITE_KEY || '',
     cap: Boolean(capReady(env) && env.IP_SECRET?.length >= 32 && env.BLOG_ORIGIN) })
 }
 
@@ -373,6 +381,15 @@ export async function comments(request, env) {
   const item = pathname.match(/^\/api\/admin\/comments\/(\d+)$/)
   const { method } = request
   try {
+    if (pathname === '/api/admin/comments/settings' && method === 'PATCH') {
+      const data = await request.json().catch(() => null)
+      if (typeof data?.reviewWebsite !== 'boolean') return error('请选择是否审核网站链接')
+      const row = await env.DB.prepare(`INSERT INTO space_entries(id,kind,version,visible,publish_ms,updated_ms,payload)
+        VALUES ('settings:reviewWebsite','settings',1,0,0,?,?) ON CONFLICT(id) DO UPDATE SET
+        version=version+1,updated_ms=excluded.updated_ms,payload=excluded.payload WHERE kind='settings' RETURNING payload`)
+        .bind(Date.now(), String(data.reviewWebsite)).first()
+      return Response.json({ reviewWebsite: row.payload === 'true' })
+    }
     if (method === 'GET' && (admin || pathname === '/api/comments')) {
       const path = pagePath(searchParams.get('path'))
       if (!admin && path?.startsWith('/moments/') && !await publicMoment(env.DB,path.slice(9,-1))) return error('片刻不可见',404)
