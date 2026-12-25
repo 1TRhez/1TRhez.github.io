@@ -274,7 +274,7 @@
       icon.src = '/moon.ico'
       icon.alt = ''
       icon.style.margin = '0'
-    } else icon.style.backgroundColor = `hsl(${item.name.codePointAt(0) * 137 % 360} 34% 40%)`
+    } else icon.style.backgroundColor = `hsl(${item.name.codePointAt(0) * 137 % 360} 34% var(--reader-lightness, 40%))`
     const copy = element('div', '', 'reader-copy')
     copy.append(element('bdi', item.name, 'reader-name'))
     if (item.owner) copy.append(element('span', '站长', 'owner-tag'))

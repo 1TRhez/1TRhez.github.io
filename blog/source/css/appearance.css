@@ -64,6 +64,7 @@ html[data-theme=dark] {
   --dark-grey: var(--line);
   --theme-color: #92d4ff;
   --accent-fill: #275d80;
+  --reader-lightness: 32%;
   --default-bg-color: var(--theme-color);
   --pseudo-hover: var(--theme-color);
   --hr-before-color: var(--card-meta);
@@ -112,6 +113,11 @@ html[data-theme=dark] #page-header:is(.nav-fixed,.not-top-img) > #nav {
   box-shadow: var(--card-box-shadow);
 }
 [data-theme=dark] #rightside > div > :is(button,a) { box-shadow: var(--card-box-shadow); }
+/* Social icons have inline brand colors, including near-black GitHub and Steam. */
+[data-theme=dark] a.social-icon i { color: var(--font-color) !important; }
+[data-theme=dark] a.social-icon:is(:hover,:focus-visible) i,
+[data-theme=dark] a.social-icon :is(.fa-qq,.fa-envelope) { color: var(--theme-color) !important; }
+[data-theme=dark] #aside-content .card-announcement .fa-bullhorn { color: #ffaaa4; }
 [data-theme=dark] :is(.feed-menu, #nav .menus_item_child) { background: var(--floating); }
 @media (max-width:900px) {
   html[data-theme=dark] #card-toc { background: var(--floating); }
