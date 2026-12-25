@@ -26,8 +26,8 @@ html:lang(en) #nav .site-page > span { letter-spacing: .025em; }
   box-shadow: 0 2px 6px #1d39531a;
 }
 #rightside #language { font: 700 14px/35px system-ui, sans-serif; }
-#rightside #darkmode { display: grid; place-items: center; background: #30557c; color: white; }
-[data-theme=dark] #rightside #darkmode { color: #ffdc88; background: #33445e; }
+#rightside #darkmode { display: grid; place-items: center; }
+#darkmode .sun { color: #ffdc88; }
 #darkmode svg { width: 21px; height: 21px; transition: transform .3s; }
 #darkmode:hover svg { transform: rotate(-18deg); }
 [data-theme=dark] #darkmode .moon, [data-theme=light] #darkmode .sun { display: none; }
