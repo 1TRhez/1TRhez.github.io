@@ -71,13 +71,19 @@ waline:
 # 格式：显示名: 链接 || 图标（图标是 Font Awesome 6，可去 fontawesome.com 挑）
 # 加一个新按钮 = 在这里加一行 + 在 source/ 下建一个同名页面的 index.md
 menu:
-  Home: / || fas fa-home
-  Archives: /archives/ || fas fa-archive
-  Tags: /tags/ || fas fa-tags
-  Categories: /categories/ || fas fa-folder-open
-  Projects: /projects/ || fas fa-cube
-  Friends: /friends/ || fas fa-link
-  About: /about/ || fas fa-user
+  首页: / || fas fa-home
+  归档: /archives/ || fas fa-archive
+  标签: /tags/ || fas fa-tags
+  分类: /categories/ || fas fa-folder-open
+  项目: /projects/ || fas fa-cube
+  友链: /friends/ || fas fa-link
+  关于: /about/ || fas fa-user
+
+rightside_item_order:
+  enable: true
+  hide: readmode,hideAside,language
+  show: darkmode,toc,chat,comment
+rightside_config_animation: false
 
 # --------------------------------------
 # 自定义样式注入
@@ -91,6 +97,8 @@ inject:
   head:
     - <link rel="stylesheet" href="/css/projects.css">
     - <link rel="stylesheet" href="/css/friends.css">
+    - <link rel="stylesheet" href="/css/appearance.css">
+    - <script defer src="/js/language.js"></script>
 
 # --------------------------------------
 # 侧边栏公告卡片

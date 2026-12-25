@@ -661,17 +661,31 @@ document.addEventListener('DOMContentLoaded', () => {
       newEle.addEventListener('click', exitReadMode)
       $body.appendChild(newEle)
     },
-    darkmode: () => { // switch between light and dark mode
-      const willChangeMode = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'
-      if (willChangeMode === 'dark') {
-        btf.activateDarkMode()
-        GLOBAL_CONFIG.Snackbar !== undefined && btf.snackbarShow(GLOBAL_CONFIG.Snackbar.day_to_night)
-      } else {
-        btf.activateLightMode()
-        GLOBAL_CONFIG.Snackbar !== undefined && btf.snackbarShow(GLOBAL_CONFIG.Snackbar.night_to_day)
+    darkmode: async (_, button) => {
+      const root = document.documentElement
+      if (root.classList.contains('theme-wave')) return
+      const mode = root.dataset.theme === 'dark' ? 'light' : 'dark'
+      const change = () => {
+        if (mode === 'dark') btf.activateDarkMode()
+        else btf.activateLightMode()
+        btf.saveToLocal.set('theme', mode, 365)
+        handleThemeChange(mode)
       }
-      btf.saveToLocal.set('theme', willChangeMode, 2)
-      handleThemeChange(willChangeMode)
+      if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return change()
+      const box = button.getBoundingClientRect()
+      const x = box.left + box.width / 2
+      const y = box.top + box.height / 2
+      const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))
+      root.style.setProperty('--wave-origin', `${x}px ${y}px`)
+      root.style.setProperty('--wave-radius', `${Math.ceil(radius)}px`)
+      root.classList.add('theme-wave')
+      try {
+        await document.startViewTransition(change).finished
+      } finally {
+        root.classList.remove('theme-wave')
+        root.style.removeProperty('--wave-origin')
+        root.style.removeProperty('--wave-radius')
+      }
     },
     'rightside-config': item => { // Show or hide rightside-hide-btn
       const hideLayout = item.firstElementChild
@@ -682,7 +696,9 @@ document.addEventListener('DOMContentLoaded', () => {
         }, 300)
       }
 
-      hideLayout.classList.toggle('show')
+      const open = hideLayout.classList.toggle('show')
+      hideLayout.toggleAttribute('inert', !open)
+      item.querySelector('#rightside-config').setAttribute('aria-expanded', String(open))
     },
     'go-up': () => { // Back to top
       btf.scrollToDest(0, 500)

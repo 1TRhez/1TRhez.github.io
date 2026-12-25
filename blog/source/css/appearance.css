@@ -1,0 +1,48 @@
+/* Local faces keep the first render readable even on a slow connection. */
+body, button, input, textarea, select {
+  font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
+}
+#article-container { font-size: 1rem; line-height: 1.95; overflow-wrap: anywhere; }
+#nav .site-name, #nav .site-page > span, #sidebar .menus_item .site-page > span {
+  font-family: Georgia, 'Iowan Old Style', 'Songti SC', 'STZhongsong', 'Noto Serif CJK SC', SimSun, serif;
+  font-weight: 700;
+  letter-spacing: .075em;
+}
+#nav .site-name { font-style: italic; letter-spacing: .035em; }
+#nav .site-page > span { font-size: 1rem; }
+html:lang(en) #nav .site-page > span { letter-spacing: .025em; }
+
+#rightside, #rightside.rightside-show {
+  right: max(10px, env(safe-area-inset-right));
+  transform: none;
+  opacity: 1;
+  max-height: 95vh;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+#rightside:not(.rightside-show) #go-up { visibility: hidden; }
+#rightside > div > button, #rightside > div > a {
+  border-radius: 12px;
+  box-shadow: 0 2px 6px #1d39531a;
+}
+#rightside #language { font: 700 14px/35px system-ui, sans-serif; }
+#rightside #darkmode { display: grid; place-items: center; background: #30557c; color: white; }
+[data-theme=dark] #rightside #darkmode { color: #ffdc88; background: #33445e; }
+#darkmode svg { width: 21px; height: 21px; transition: transform .3s; }
+#darkmode:hover svg { transform: rotate(-18deg); }
+[data-theme=dark] #darkmode .moon, [data-theme=light] #darkmode .sun { display: none; }
+#rightside button:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
+/* Capture the destination palette, not the first frame of Butterfly's color fades. */
+html.theme-wave, .theme-wave *, .theme-wave *::before, .theme-wave *::after { transition: none !important; }
+.theme-wave::view-transition-old(root), .theme-wave::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+.theme-wave::view-transition-new(root) { animation: spread .66s cubic-bezier(.32,0,.2,1) both; }
+@keyframes spread {
+  from { clip-path: circle(0 at var(--wave-origin)); }
+  to { clip-path: circle(var(--wave-radius) at var(--wave-origin)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #darkmode:hover svg { transform: none; }
+}
