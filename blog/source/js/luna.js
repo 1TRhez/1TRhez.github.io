@@ -147,7 +147,7 @@
       wall.replaceChildren(el('div', 'luna-year', tr('2026 · 一路走来', '2026 · Along the way')))
       for (const [date, slug, type, zh, en] of events) {
         const link = el('a', `luna-event luna-kind-${type}`)
-        link.href = `/2026/${date}/${slug}/`
+        link.href = slug === 'My-First-Blog' ? '/changes/#v1-0-0' : `/2026/${date}/${slug}/`
         const time = el('time', '', date.replace('/', '.'))
         time.dateTime = `2026-${date.replace('/', '-')}`
         link.append(time, el('span', 'luna-tag', labels[type]), el('strong', '', tr(zh, en)))

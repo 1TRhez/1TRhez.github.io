@@ -5,10 +5,11 @@
   const friend = document.querySelector('.friend-apply')
   const moment = new URLSearchParams(location.search).get('id')
   const single = /^[a-f0-9-]{36}$/.test(moment) && document.getElementById('orbit-moments')
-  const post = about || friend || single?.parentElement || document.getElementById('post')
+  const changes = document.getElementById('orbit-changes')
+  const post = about || friend || changes?.parentElement || single?.parentElement || document.getElementById('post')
   if (!post || !api || document.getElementById('post-comment')) return
   const endpoint = new URL('/api/comments', api)
-  const path = single ? `/moments/${moment}/` : location.pathname
+  const path = changes ? '/2026/04/18/My-First-Blog/' : single ? `/moments/${moment}/` : location.pathname
   const root = document.createElement('section')
   root.id = 'post-comment'
   root.setAttribute('aria-label', '留言区')

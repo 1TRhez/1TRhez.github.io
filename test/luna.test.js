@@ -50,6 +50,11 @@ test('timeline links correspond to dated source posts; lunar 404 offers home and
   assert.ok(events.length >= 5)
   for (const link of events) {
     const date = link.querySelector('time').dateTime
+    if (date === '2026-04-18') {
+      assert.equal(link.pathname + link.hash, '/changes/#v1-0-0')
+      assert.match(readFileSync(new URL('../blog/source/changes/index.md', import.meta.url), 'utf8'), /id="v1-0-0">v1\.0\.0 \| 2026-04-18/)
+      continue
+    }
     const slug = link.pathname.split('/').at(-2)
     const post = readFileSync(new URL(`../blog/source/_posts/${slug}.md`, import.meta.url), 'utf8')
     assert.ok(post.split('---')[1].includes(date))

@@ -8,9 +8,9 @@ globalThis.window = new JSDOM('').window
 const { renderPreview } = await import('../studio/preview.js')
 
 test('preview renders the original changelog with safe timeline styles', () => {
-  const source = readFileSync(new URL('../blog/source/_posts/My-First-Blog.md', import.meta.url), 'utf8')
+  const source = readFileSync(new URL('../blog/source/changes/index.md', import.meta.url), 'utf8')
   const fragment = renderPreview(source)
-  assert.equal(fragment.querySelector('div').style.borderLeftWidth, '2px')
+  assert.equal(fragment.querySelector('div[style]').style.borderLeftWidth, '2px')
   assert.ok(fragment.querySelector('strong[style]').style.color)
   assert.ok(fragment.querySelector('br'))
   assert.ok(fragment.querySelector('code'))
