@@ -30,5 +30,6 @@ series: ""
 ![](<https://trhez-studio.pages.dev/media/5c824dc7-ed82-42b9-9603-d34f08323b55.webp>)
 
 &emsp;&emsp;**总而言之**，这个项目确实对得起他快百k的star，至少我现在用下依旧很满分，ui舒适，操作简单，社区强大，可玩性高，适配做的也很好，值得一试。
+
 &emsp;&emsp;最后，[dsh-go官方仓库](<https://github.com/ccch1mneyyy/dsh-go>)，可以给原作者也点个star支持一下
 小米天气去广告安装包（仅供技术交流学习）
