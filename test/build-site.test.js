@@ -55,6 +55,11 @@ test('Hexo publishes a new Shanghai-dated post, isolates private files and toggl
   assert.equal(post('#post-meta .meta-firstline').length, 1)
   assert.equal(post('#busuanzi_value_page_pv').length, 0)
   assert.equal(post('script[src="/js/article-views.js"]').attr('data-api'), 'https://comments.example.com')
+  const styles = post('link[rel="stylesheet"]').toArray().map(el => post(el).attr('href'))
+  const themeIndex = styles.findIndex(href => /^\/css\/index\.css(?:\?|$)/.test(href))
+  assert.ok(themeIndex >= 0)
+  assert.ok(styles.indexOf('/css/appearance.css') > themeIndex, 'article image overrides load after the theme stylesheet')
+  assert.match(readFileSync(file('css/appearance.css'), 'utf8'), /#post > #article-container img/)
   for (const listing of ['index.html', 'page/2/index.html']) {
     assert.equal(html(listing)('script[src="/js/feed.js"]').attr('data-api'), 'https://comments.example.com')
     assert.equal(html(listing)('script[src="/js/article-views.js"]').length, 0)

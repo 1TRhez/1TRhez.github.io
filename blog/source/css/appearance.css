@@ -3,6 +3,19 @@ body, button, input, textarea, select {
   font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
 }
 #article-container { font-size: 1rem; line-height: 1.95; overflow-wrap: anywhere; }
+/* Article images keep their authored proportions and stay a modest part of the
+   reading column on desktop and mobile alike. Numeric width attributes remain upper
+   bounds; the later attr() declarations are progressive enhancement, so older
+   engines keep the plain 90%/30rem caps. */
+#post > #article-container img {
+  width: auto;
+  height: auto;
+  max-width: min(90%, 30rem);
+  max-width: min(90%, 30rem, calc(attr(width type(<number>), 10000) * 1px));
+  max-height: min(60vh, 30rem);
+  max-height: min(60svh, 30rem);
+  object-fit: contain;
+}
 #nav .site-name, #nav .site-page > span, #sidebar .menus_item .site-page > span {
   font-family: Georgia, 'Iowan Old Style', 'Songti SC', 'STZhongsong', 'Noto Serif CJK SC', SimSun, serif;
   font-weight: 700;
