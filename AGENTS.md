@@ -8,6 +8,8 @@
 
 ## 最近交接（72 小时滚动）
 
+**2026-12-28 18:46 本地验证完成，待推送：文章相邻图片自动并排**：在隔离 `.review/image-layout`（`feat/article-image-layout`，基于 `e866144`）新增根 `article-image-rows.cjs` 与 Hexo 过滤器 `blog/scripts/article-image-rows.js`，在 `after_post_render` 只把真正相邻的 `img` 串联包进 `span.article-image-row`（两图间只允许空白/注释；单图、文字隔开、图片在不同父容器、`pre`/`script` 等不处理，已包内容不重复包）。`blog/source/css/appearance.css` 在 `@supports (display: flex)` 下设置 `display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:center; row-gap:20px; margin-bottom:20px`，直属 `img` 为 `margin:0 5px`；原有等比/视口/30rem/数字 width 上限完全保留，flex 不支持的引擎继续用原规则。`test/image-layout.test.js`、`test/build-site.test.js` 覆盖；82/82 测试、`npm run check:worker`、`COMMENTS_API=https://trhez-studio.pages.dev npm run build`（12 篇/149 文件）通过。最终清洁构建 Edge 159：6 视口×8 篇有图文章共 48 条记录、132 个已加载图框全部等比且在栏内、宽高 ≤480px、无页面横向溢出；DSH 七图在 1440/1280/1024/768 三对并排，390 全单列，320 仅较窄的 #2/#3 并排；暗色和 reader-focus 已抽查，1440 阅读模式三对并排、390 单列。合成边界确认三张竖图可同排、宽横图+竖图在宽处同排/窄处换行、`width="120"` 保持上限且三张中 390/320 前两张并排第三张换行。原版/最终版两次清洁构建对比：12 篇文章正文去掉新增的相邻图片 `span` 包装后逐字节相同，仅 DSH 3 组、focus-buzz 1 组新增包装；其他页面部分标签云/相关推荐的排序本就不稳定，不据整页哈希判定差异。未改任何主工作区稿件、后台或 D1；未做真机 Firefox/Safari。**未完成：提交、推送及正式站验证。**
+
 **2026-12-28 15:32 已推送并上线：文章图片上限再收紧**：15:29 网络恢复后确认远端仍为 `d34b9ac`，15:30 推送 `5daabfb`（功能）与 `3cd4004`（手册）；GitHub Actions `52248297784` build、deploy 均成功。功能基于 `d34b9ac`：`.review/image-layout` 的 `feat/article-image-layout` 与主工作区均已移到 `5daabfb`，5 篇本地稿件与 `comments.js` 保留且与重放前逐字节一致。最终 `blog/source/css/appearance.css:6-18`：`max-width:min(90%,30rem)`、增强行 `max-width:min(90%,30rem,calc(attr(width type(<number>),10000) * 1px))` 的 typed `attr()` 渐进上限、`max-height:min(60vh,30rem)` / `max-height:min(60svh,30rem)`；桌面横图上限 480px，手机按 90% 栏宽并留边，长截图按 60vh/480px 等比缩小，数字 width 仍是上限、小图不放大。相比初版 42rem/72vh/40rem 更克制。`test/image-layout.test.js` 已更新；78/78 测试、`npm run check:worker`、12 篇/149 文件构建通过；Edge 159 本地验证 11 视口×7 篇本地图、暗色、reader-focus、合成边界图和旧引擎回退，全部等比、无横向溢出、单图宽高均 ≤480px。正式站 `/css/appearance.css` 与本地构建 SHA256 一致（`5945EB43…`），线上 Edge 4 视口×3 篇共 36 图全部加载并通过尺寸/比例/溢出核验：桌面 1440 横图 480×262.5、竖图 164.3/188.1×480，390 移动 316.8×173.2，320 移动 253.8×138.8；无横向溢出。未做真机 Firefox/Safari。AGENTS.md 已按 72 小时/最多 6 条规则归档旧版并移除过期条目；本次上线状态更新随后推送。**未完成：无；仅未做真机 Firefox/Safari。**
 
 **2026-12-25 23:43 交接**：隔离 `.review/orbit` 从 `4ebd449` 推送 `e52982d`，Actions `51808776586` 成功。「生活 → 匿名提问」独立页 `/questions/`（`blog/source/questions/index.md`、`#anonymous-questions`），`comments.js` 沿用 API 键 `/about/questions/`，About 仅普通留言。77 项测试及构站通过，正式首页、两页导航和挂载点、脚本及公开问答接口只读核对通过。未提交真实问题，未改后台、数据库或主工作区稿件。
@@ -16,9 +18,7 @@
 
 **2026-12-25 23:20 交接**：隔离 `.review/orbit` 快进至 `2a21252` 保留 About 更新，推送 `05add27`，Actions `51805555433` 成功、Cloudflare `eba33910`。获准后主库私有备份 `%LOCALAPPDATA%\trhez-private-backups\pre-0012-20261225231043`，内存恢复及完整性检查通过，仅追加 `0012_comment_website.sql`，复查无待迁移。`comments.js` 普通留言可选 website，网站昵称外链、HTTPS 根 favicon.ico 或图片直链，失败首字回退；`studio/comments.js` 校验、占用一个链接名额、待审、撤回清空；后台 `studio/public/admin/studio.js` 审核展示。匿名问答/友链申请不采集。74 项测试、Worker、博客构建通过，正式 API 与后台代码核对、Edge 正式 About 模拟访客和图片响应 1280/375/320 无溢出；未发真实留言。主工作区仍旧，勿直接发布。
 
-**2026-12-25 16:45 交接**：隔离 `.review/orbit` 从 `1d71746` 推送 `325c3c2`，Cloudflare `fbc8c705`，Actions `51757352167` build/deploy 成功。73 项测试、Worker、11 篇构建通过，正式域名后台模块及 API、Edge 375/1280 日志 10 条、项目 3 项、友链 1 项、About 无正文近况、首页头像展开已核验。无迁移，未动生产内容与主工作区稿件。线上登录后增删改未实写。
 
-**2026-12-25 16:09 交接**：隔离 `.review/orbit` 从 `b039f7a` 推送 `1d71746`，Actions `51752742792` 成功。原置顶 `blog/source/_posts/My-First-Blog.md` 已迁至 `blog/source/changes/index.md`，历史六版保留，新补 v2.1.0、v2.1.1、v2.2.0；后台新增日志仍在 `#orbit-changes` 展示。`build-site.mjs` 保留旧地址及离线地址跳转，`comments.js` 沿用留言键 `/2026/04/18/My-First-Blog/`，请勿复用该 slug。时间线直达 `/changes/#v1-0-0`；预览测试改读新页面。65 项通过、11 篇构建，正式 Edge 375/1280 验证旧址跳转、九版、无溢出、留言键。仅 GitHub，未动数据库和后台，主工作区仍旧版勿直接发布。
 
 
 
@@ -35,7 +35,7 @@
 | 需求 | 先读 / 修改 | 发布端 |
 |---|---|---|
 | 文章正文、时间、标题、标签 | `blog/source/_posts/`；保留未知 front matter、旧 date 和 slug | GitHub |
-| 文章正文图片排版 | `blog/source/css/appearance.css` 的 `#post > #article-container img`；`test/image-layout.test.js`、`test/build-site.test.js` | GitHub |
+| 文章正文图片排版 | `blog/source/css/appearance.css` 的 `#post > #article-container img`；相邻图片分组用根 `article-image-rows.cjs` + `blog/scripts/article-image-rows.js`；`test/image-layout.test.js`、`test/build-site.test.js` | GitHub |
 | 博客配置、列表、主题、项目 | `blog/_config.yml`、`blog/_config.hexo-theme-butterfly-dev.yml`、`blog/themes/hexo-theme-butterfly-dev/`、`blog/scripts/`、`blog/layout/`、`blog/source/_data/projects.yml` | GitHub |
 | 构建、评论脚本挂载、发布目录 | `build-site.mjs`、`.github/workflows/pages.yml` | GitHub |
 | 访客界面、回复折叠、撤回、验证、月球头像 | 根 `comments.js`（样式也在此）；`/moon.ico` 来自主题 `source/moon.ico` | GitHub |
@@ -103,6 +103,8 @@ npm run build
 
 **预览与图片**：只插入净化后的片段，保留标签和 CSS 白名单；不能把原 HTML 直接塞进管理端。预览不是完整 Hexo 模板；公式、主题插件、原始 HTML 的最终表现以构建为准。访客留言只能按纯文本输出。图片由浏览器重编码为 WebP/JPEG；D1 限单张 512 KiB、总计 100 MiB。`/media/` 链接公开，删除草稿不删图。可选 R2 `IMAGES` 有读旧图回退，不能丢掉旧域名和 D1。
 
+**文章图片并排**：Hexo `after_post_render` 经根 `article-image-rows.cjs` 只给同一父节点内连续的 `img` 串联加 `span.article-image-row`（两个 `img` 之间只容空白或注释）；不得改写 `src`、尺寸/alt、正文文字或已有行的结构，重复渲染须幂等，单图/文字隔开/不同块/代码样例不动。`appearance.css` 的 flex 增强必须有 `@supports (display: flex)`，允许换行、整行居中、行间 `row-gap:20px`，末尾 `margin-bottom:20px` 与原先段落节奏一致；每图横向 5px 间距，继续服从 `max-width`/`max-height` 与数字 width 上限，不得为并排放大或拉伸。根 `article-image-rows.cjs` 是新增根文件，`.github` CI 无根依赖，`test/build-site.test.js` 的临时复制清单须保留它。
+
 **留言**：客户端 `comments.js` 处理展示，服务端 `studio/comments.js` 决定身份和权限。访客 1–24 昵称，1–2000 正文，超两条链接拒绝，有链接、疑似广告或冒用站主进 `pending`。Turnstile 校验 hostname 与 action `comment`。同一限流键 30 秒 1 条、小时最多 10 条（按保留记录）；同一 SQL 检查父留言可见、同文章及限流。普通访客留言的 `ip` 字段保存完整 IP，`browser`/`device` 保存由 `User-Agent` 解析出的标签（不保存原始 UA），`location` 保存 `request.cf.region || request.cf.country`；`ip_hash` 仍用于限流和撤回。**`/api/comments` 公开响应只返回 `location`、`browser`、`device`，绝不返回 `ip`、`legacyIp` 或 `ip_hash`；完整 IP 只在 `/api/admin/*`（`requireOwner`）返回并供站长后台显示。** `list()` 用 `regionOnly()` 把旧版 `mask · 地区` 的 `location` 归一到地区（纯 mask 归为空），公开和后台显示归一后的属地；后台另用 `legacyMask()` 显示旧版脱敏前缀（旧记录完整 IP 不可恢复）。前台显示 `IP属地：…` 及浏览器、设备图标（旧记录无这两项）；后台 `commentCard()` 显示 IP属地、完整 IP/旧记录前缀/未记录、浏览器、设备、时间。按 ID 倒序每页 30，线程基于已加载集合重组。`is_owner` 是站长独立留言，`reply` 是原记录附带的站长回复，`parent_id` 是独立子留言。撤回只适用于同路径同凭证最新且未满 120 秒的普通留言；清空内容及附带 `reply`，同时清空 `ip`/`browser`/`device`，保留隐藏限流记录和独立子留言。勿将其描述成用户账号或彻底物理删除。**匿名点赞/点踩**：`POST /api/comments` 传 `{action:'react', path, id, value}`（`value` 1=赞、-1=踩、0=取消），无需登录、Turnstile 或 Cap；目标须是同路径、已批准、未撤回的普通留言（不含问答）。`comment_reactions` 以 `(comment_id, ip_hash)` 为主键，`ip_hash = fingerprint(env.IP_SECRET, 'reaction:' + ip.key)`，不保存原始 IP/UA；每个 IP 对每条留言始终最多一票，可取消或直接改票：赞/踩首次 201，同票重放 200 幂等，`value: 0` 删除该票并返回 200（重复取消也幂等），赞与踩互改为 200 更新同一行、不产生第二票；非法 400，目标不可见或错路径 404。`list()` 为公开普通留言附加 `likes`、`dislikes`、`reaction`（当前 IP 的选择 0/1/-1；后台不附加）；前台在元信息行显示两个 SVG 胶囊按钮与计数（选中态 `aria-pressed=true`，`aria-label` 改为「取消点赞，当前 N 个赞」/「取消点踩，当前 N 个踩」），按钮不设 `title`、不显示任何悬浮限制提示；点击已选按钮发送 0 取消，点击另一项发送相反值直接改票，仅请求进行中禁用按钮，无 siteKey/Cap 也可用；`recallComment()` 与后台 DELETE 会清理该留言的 reactions。不要输出完整访客 IP、原始 UA 或 D1 备份内容。
 
 ## 4. 生产操作手册（仅在获授权后）
@@ -136,4 +138,5 @@ $r = Invoke-RestMethod "$base/api/comments?path=/2026/12/20/guangxuan/" -Headers
 
 ## 变更记录
 
+- **2026-12-28 文章相邻图片自动并排（本地验证，待推送）**：`article-image-rows.cjs` + `blog/scripts/article-image-rows.js` 在 Hexo 渲染期把相邻图片串包装为 `.article-image-row`，`blog/source/css/appearance.css` 以支持降级的 flex-wrap 居中并排，图片尺寸/比例与原有上限不变；`test/image-layout.test.js`、`test/build-site.test.js` 覆盖相邻/单图/文字隔开/幂等和实际构建。82 项测试、Worker 检查、最终清洁构建通过；Edge 6 视口×8 篇 48 条记录、等价无包装的 12 篇正文对照、暗色/阅读模式/合成三图及混合宽高换行验证通过。`AGENTS.md` 已先归档到本机 `backups/AGENTS-20261228-before-image-rows.md` 并按 72 小时/最多 6 条移除两条 12-25 16 时交接。待提交、推送并核对正式站。
 - **2026-12-28 文章图片上限收紧（已上线）**：`5daabfb`（基于远端 `d34b9ac`）将文章正文 `#post > #article-container img` 改为 `max-width:min(90%,30rem)` + 数字 `width` typed `attr()` 渐进上限、`max-height:min(60vh,30rem)`/`60svh`，居中显示；桌面最大 480px、手机 90% 栏宽，保留等比与不放大。`test/image-layout.test.js`、`test/build-site.test.js` 覆盖；78 项测试、Worker 检查、12 篇构建及 Edge 11 视口实测通过。`3cd4004` 将精简后的 `AGENTS.md` 入库，开始随仓库维护旧记录按 72 小时滚动保留。15:30 已推送 `origin/main`，Actions `52248297784` build/deploy 成功；正式 CSS 与本地构建哈希一致，线上 Edge 4 视口×3 篇共 36 图全部通过尺寸/比例/溢出核验。

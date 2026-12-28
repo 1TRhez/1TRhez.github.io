@@ -13,7 +13,7 @@ test('Hexo publishes a new Shanghai-dated post, isolates private files and toggl
   // Do not touch the actual blog, caches or dist even if a build fails.
   const dir = mkdtempSync(join(tmpdir(), 'blog-build-'))
   t.after(() => rmSync(dir, { recursive: true, force: true }))
-  for (const file of ['build-site.mjs', 'comments.js', 'cjk-strong.cjs', 'blog', 'studio/public/admin/changelog.js']) {
+  for (const file of ['build-site.mjs', 'comments.js', 'cjk-strong.cjs', 'article-image-rows.cjs', 'blog', 'studio/public/admin/changelog.js']) {
     cpSync(join(root, file), join(dir, file), {
       recursive: true,
       filter: path => !['node_modules', 'db.json', 'public', '.deploy_git'].includes(basename(path))
@@ -33,7 +33,9 @@ test('Hexo publishes a new Shanghai-dated post, isolates private files and toggl
   }, '2001-01-01 09:10:00'))
   writeFileSync(source, renderPost({}, {
     title: '测试文章', tags: ['测试标签'], categories: ['测试分类'],
-    description: '测试摘要', body: '## 标题\n\n**新稿正文**\n\n我在**“墨笺studio”**写的'
+    description: '测试摘要', body: '## 标题\n\n**新稿正文**\n\n我在**“墨笺studio”**写的\n\n'
+      + '前文\n![甲](https://example.com/a.webp)![乙](https://example.com/b.webp)\n后文\n\n'
+      + '![丙](https://example.com/c.webp)'
   }, '2100-01-01 00:10:00'))
   writeFileSync(join(dir, '.dev.vars'), 'PRIVATE=1')
   build('https://comments.example.com/')
@@ -71,6 +73,12 @@ test('Hexo publishes a new Shanghai-dated post, isolates private files and toggl
   assert.equal(questions('script[src="/comments.js"]').attr('data-api'), 'https://comments.example.com')
   assert.ok(html('index.html')('.menus_item:contains("生活") a[href="/questions/"]:contains("匿名提问")').length >= 2)
   assert.deepEqual(post('#article-container strong').toArray().map(el => post(el).text()), ['新稿正文', '“墨笺studio”'])
+  const rows = post('#article-container .article-image-row')
+  assert.equal(rows.length, 1, 'a real render wraps only the adjacent pair')
+  assert.deepEqual(rows.children('img').toArray().map(el => post(el).attr('src')), ['https://example.com/a.webp', 'https://example.com/b.webp'])
+  assert.match(rows.parent('p').text(), /前文[\s\S]*后文/)
+  assert.equal(post('#article-container img').length, 3)
+  assert.equal(post('#article-container img').last().parent('p').find('.article-image-row').length, 0)
   assert.equal(post('#post-meta time').first().attr('datetime'), '2099-12-31T16:10:00.000Z')
   for (const page of ['', 'archives/', 'archives/2100/01/', 'tags/测试标签/', 'categories/测试分类/']) {
     assert.ok(html(`${page}index.html`)(`main > :first-child a[href="${path}"]`).length, page)

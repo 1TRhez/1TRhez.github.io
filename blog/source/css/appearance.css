@@ -16,6 +16,23 @@ body, button, input, textarea, select {
   max-height: min(60svh, 30rem);
   object-fit: contain;
 }
+/* The build wraps adjacent images (blog/scripts/article-image-rows.js). Keep
+   that run centered as one group and let the next image wrap only when it no
+   longer fits. Without flex support the wrapper stays inline and the existing
+   block-image layout above remains the fallback. */
+@supports (display: flex) {
+  #post > #article-container .article-image-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: center;
+    row-gap: 20px;
+    margin-bottom: 20px;
+  }
+  #post > #article-container .article-image-row > img {
+    margin: 0 5px;
+  }
+}
 #nav .site-name, #nav .site-page > span, #sidebar .menus_item .site-page > span {
   font-family: Georgia, 'Iowan Old Style', 'Songti SC', 'STZhongsong', 'Noto Serif CJK SC', SimSun, serif;
   font-weight: 700;
