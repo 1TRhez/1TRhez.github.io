@@ -8,7 +8,7 @@
 
 ## 最近交接（72 小时滚动）
 
-**2026-12-28 13:16 本地已提交、待推送：文章图片上限再收紧**：网络代理仍不稳定（13:04–13:09 GitHub fetch/push 超时或 TLS 重置），已按缓存的 `origin/main` `d34b9ac` 把 `.review/image-layout` 的 `feat/article-image-layout` rebase 为 `5daabfb`（文章图片按视口与原始宽度等比限宽限高），主工作区以 `git rebase --autostash --onto 5daabfb d45a736 main` 移到该提交，5 篇本地稿件与 `comments.js` 保留，并已核对与重放前逐字节一致。最终 `blog/source/css/appearance.css:6-18`：`max-width:min(90%,30rem)`、增强行 `max-width:min(90%,30rem,calc(attr(width type(<number>),10000) * 1px))`、`max-height:min(60vh,30rem)` / `max-height:min(60svh,30rem)`；桌面横图上限 480px，手机按 90% 栏宽并留边，长截图按 60vh/480px 等比缩小，数字 width 仍是上限、小图不放大。相比初版 42rem/72vh/40rem 更克制。`test/image-layout.test.js` 已更新；78/78 测试、`npm run check:worker`、12 篇/149 文件构建通过；Edge 159 重跑 11 视口×7 篇本地图（165 加载、44 个远端图因断网未载）、暗色、reader-focus、合成边界图和旧引擎回退，全部等比、无横向溢出、单图宽高均 ≤480px；未做真机 Firefox/Safari。推送后补 Actions/正式站核对，不能把本地完成说成已上线；AGENTS.md 已作为 main 本地最新提交入库（工作区领先缓存 `origin/main` 2 个提交，见 `git log`）。**未完成：推送、Actions 与正式站 CSS 核验。**
+**2026-12-28 15:32 已推送并上线：文章图片上限再收紧**：15:29 网络恢复后确认远端仍为 `d34b9ac`，15:30 推送 `5daabfb`（功能）与 `3cd4004`（手册）；GitHub Actions `52248297784` build、deploy 均成功。功能基于 `d34b9ac`：`.review/image-layout` 的 `feat/article-image-layout` 与主工作区均已移到 `5daabfb`，5 篇本地稿件与 `comments.js` 保留且与重放前逐字节一致。最终 `blog/source/css/appearance.css:6-18`：`max-width:min(90%,30rem)`、增强行 `max-width:min(90%,30rem,calc(attr(width type(<number>),10000) * 1px))` 的 typed `attr()` 渐进上限、`max-height:min(60vh,30rem)` / `max-height:min(60svh,30rem)`；桌面横图上限 480px，手机按 90% 栏宽并留边，长截图按 60vh/480px 等比缩小，数字 width 仍是上限、小图不放大。相比初版 42rem/72vh/40rem 更克制。`test/image-layout.test.js` 已更新；78/78 测试、`npm run check:worker`、12 篇/149 文件构建通过；Edge 159 本地验证 11 视口×7 篇本地图、暗色、reader-focus、合成边界图和旧引擎回退，全部等比、无横向溢出、单图宽高均 ≤480px。正式站 `/css/appearance.css` 与本地构建 SHA256 一致（`5945EB43…`），线上 Edge 4 视口×3 篇共 36 图全部加载并通过尺寸/比例/溢出核验：桌面 1440 横图 480×262.5、竖图 164.3/188.1×480，390 移动 316.8×173.2，320 移动 253.8×138.8；无横向溢出。未做真机 Firefox/Safari。AGENTS.md 已按 72 小时/最多 6 条规则归档旧版并移除过期条目；本次上线状态更新随后推送。**未完成：无；仅未做真机 Firefox/Safari。**
 
 **2026-12-25 23:43 交接**：隔离 `.review/orbit` 从 `4ebd449` 推送 `e52982d`，Actions `51808776586` 成功。「生活 → 匿名提问」独立页 `/questions/`（`blog/source/questions/index.md`、`#anonymous-questions`），`comments.js` 沿用 API 键 `/about/questions/`，About 仅普通留言。77 项测试及构站通过，正式首页、两页导航和挂载点、脚本及公开问答接口只读核对通过。未提交真实问题，未改后台、数据库或主工作区稿件。
 
@@ -20,7 +20,7 @@
 
 **2026-12-25 16:09 交接**：隔离 `.review/orbit` 从 `b039f7a` 推送 `1d71746`，Actions `51752742792` 成功。原置顶 `blog/source/_posts/My-First-Blog.md` 已迁至 `blog/source/changes/index.md`，历史六版保留，新补 v2.1.0、v2.1.1、v2.2.0；后台新增日志仍在 `#orbit-changes` 展示。`build-site.mjs` 保留旧地址及离线地址跳转，`comments.js` 沿用留言键 `/2026/04/18/My-First-Blog/`，请勿复用该 slug。时间线直达 `/changes/#v1-0-0`；预览测试改读新页面。65 项通过、11 篇构建，正式 Edge 375/1280 验证旧址跳转、九版、无溢出、留言键。仅 GitHub，未动数据库和后台，主工作区仍旧版勿直接发布。
 
-**2026-12-25 14:24 交接基线：个人空间与墨笺升级**。隔离工作树 `.review/orbit` 从 `71122e3` 提交 `b039f7a` 已推远端 main，Actions `51739020141`；Cloudflare Pages `trhez-studio` 部署 `417c5ce5`。主库 `trhez-blog` 经授权私有导出并在内存 SQLite 恢复及完整性验证后应用 `0010_daily_views`、`0011_space`，复核无待迁移；备份仅本机 `%LOCALAPPDATA%\trhez-private-backups\pre-0010-20261225141837`，勿上传。没动 CAP_DB。完整测试 65/65、Worker 打包、12 篇构站、本地 Edge 桌面与移动模拟、正式后台页面/模块/公开空间接口、公开站 23 个页面资源核验。原主工作区保留旧基线与未提交稿件，勿从旧版直接覆盖线上。Git 代理 TLS 失败时本次仅用单次 `git -c http.proxy= -c https.proxy= -c http.https://github.com.proxy= fetch origin main` 恢复直连，未改全局设置。
+
 
 ## 0. 开工前先看这五条
 
@@ -136,4 +136,4 @@ $r = Invoke-RestMethod "$base/api/comments?path=/2026/12/20/guangxuan/" -Headers
 
 ## 变更记录
 
-- **2026-12-28 文章图片上限收紧（本地已提交，待推送）**：在 `5daabfb`（基于远端缓存 `d34b9ac`）中，文章正文 `#post > #article-container img` 改为 `max-width:min(90%,30rem)` + 数字 `width` typed `attr()` 渐进上限、`max-height:min(60vh,30rem)`/`60svh`，居中显示；桌面最大 480px、手机 90% 栏宽，保留等比与不放大。`test/image-layout.test.js`、`test/build-site.test.js` 覆盖；78 项测试、Worker 检查、12 篇构建及 Edge 11 视口实测通过。`AGENTS.md` 已入库并开始随仓库维护，旧记录按 72 小时滚动保留。推送/正式站核验待网络恢复后更新。
+- **2026-12-28 文章图片上限收紧（已上线）**：`5daabfb`（基于远端 `d34b9ac`）将文章正文 `#post > #article-container img` 改为 `max-width:min(90%,30rem)` + 数字 `width` typed `attr()` 渐进上限、`max-height:min(60vh,30rem)`/`60svh`，居中显示；桌面最大 480px、手机 90% 栏宽，保留等比与不放大。`test/image-layout.test.js`、`test/build-site.test.js` 覆盖；78 项测试、Worker 检查、12 篇构建及 Edge 11 视口实测通过。`3cd4004` 将精简后的 `AGENTS.md` 入库，开始随仓库维护旧记录按 72 小时滚动保留。15:30 已推送 `origin/main`，Actions `52248297784` build/deploy 成功；正式 CSS 与本地构建哈希一致，线上 Edge 4 视口×3 篇共 36 图全部通过尺寸/比例/溢出核验。
