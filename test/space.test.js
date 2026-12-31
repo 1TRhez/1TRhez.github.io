@@ -37,7 +37,7 @@ test('Space: public schedules, private moments, versioned edits, replies and rev
   assert.equal((await list({kind:'site'})).items[0].accent,'#158894')
   assert.deepEqual(archive(),defaults)
   const move=async(item,method='DELETE')=>(await space(request({},method,item),env,true)).json()
-  for(const [kind,count] of [['project',3],['friend',1],['change',9]]) {
+  for(const [kind,count] of [['project',4],['friend',1],['change',9]]) {
     const query={kind,archive:1}
     const initial=(await list(query,true)).items
     assert.equal(initial.length,count)

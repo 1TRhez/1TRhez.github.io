@@ -81,9 +81,23 @@
     "link": ""
   },
   {
+    "id": "project:guangxuan",
+    "kind": "project",
+    "publishAt": 1798732800000,
+    "title": "光选 GuangXuan",
+    "subtitle": "越选，越懂你的本地 AI 选片工作台",
+    "body": "Windows 本地 AI 选片工作台。三路推荐分别看基本功、个人偏好和画面差异，标记越具体，排序越跟你走。原片只读，排除不删，精选也要你亲自动手确认备份。",
+    "tags": "Windows，AI 工具，摄影，开源",
+    "cover": "https://1trhez.github.io/Blogimg/guangxuan-cover.jpg",
+    "link": "https://1trhez.github.io/projects/guangxuan/",
+    "download": "https://github.com/1TRhez/GuangXuan/releases/download/v2.2.0-beta.2/GuangXuan-2.2-beta2-win64.zip",
+    "repo": "https://github.com/1TRhez/GuangXuan",
+    "detail": "https://1trhez.github.io/2027/01/01/guangxuan-open-source/"
+  },
+  {
     "id": "project:focusbuzz",
     "kind": "project",
-    "publishAt": 1793505600000,
+    "publishAt": 1793462400000,
     "title": "Focus Buzz 专注震动",
     "subtitle": "一个不用看屏幕的番茄钟",
     "body": "小米手环 9 上的随机震动番茄钟。设一段专注时间，它会在随机的时刻轻轻震你一下，把你从走神里拉回来 —— 不出声、不用看屏幕、也不打扰旁边的人。纯 JS / UX，31 KB。",
@@ -97,7 +111,7 @@
   {
     "id": "project:sparkharness",
     "kind": "project",
-    "publishAt": 1791172800000,
+    "publishAt": 1791129600000,
     "title": "破晓 Spark Harness",
     "subtitle": "把多家大模型当成一支团队来用的桌面工作台",
     "body": "Windows x64 桌面 AI 工作台。一家界面接入多家模型；「混元」让 4 个成员模型 + 1 个独立验收模型协同出终稿；「论衡」用你自己的任务做多模型对抗评测；还带视觉模型训练闭环。本地优先，数据与密钥都在你自己的电脑上。",
@@ -111,7 +125,7 @@
   {
     "id": "project:lumistdo",
     "kind": "project",
-    "publishAt": 1791086400000,
+    "publishAt": 1791043200000,
     "title": "LumistDo 览明贴",
     "subtitle": "一个贴着桌面的任务便签",
     "body": "Windows 桌面任务清单。半透明圆角卡片，可置底、一键缩略，常驻内存几十 MB，不联网、不带数据库。",

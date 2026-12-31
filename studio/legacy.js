@@ -8,7 +8,7 @@ const seed = (id,kind,day,fields,hour='12') => ({id,kind,publishAt:Date.parse(`$
 export function archive() {
   const projects = parse(read('_data/projects.yml')).projects.map(p => {
     const [download,repo,detail] = p.links || []
-    return seed('project:'+p.slug,'project',p.date,{title:p.title,subtitle:p.subtitle,body:p.desc,tags:p.tags.join('，'),cover:absolute(p.cover),link:absolute('/projects/'+p.slug+'/'),download:absolute(download?.url),repo:absolute(repo?.url),detail:absolute(detail?.url)})
+    return seed('project:'+p.slug,'project',p.date,{title:p.title,subtitle:p.subtitle,body:p.desc,tags:p.tags.join('，'),cover:absolute(p.cover),link:absolute('/projects/'+p.slug+'/'),download:absolute(download?.url),repo:absolute(repo?.url),detail:absolute(detail?.url)},'00')
   })
   const friends = parse(read('_data/link.yml')).flatMap(group=>group.link_list.map(f=>seed('friend:'+f.name,'friend','2026-12-24',{title:f.name,avatar:absolute(f.avatar),link:f.link,body:f.descr})))
   const $=load(read('changes/index.md'))

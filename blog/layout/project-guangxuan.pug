@@ -1,0 +1,325 @@
+//- ============================================================
+//- 光选 GuangXuan —— 独立项目官网
+//- 不继承 Butterfly 的博客骨架，只由 Hexo 负责编译到 /projects/guangxuan/。
+//- 样式在 source/css/guangxuan-site.css，偏好演示交互在 source/js/guangxuan-site.js。
+//- ============================================================
+
+- var repo = 'https://github.com/1TRhez/GuangXuan'
+- var release = repo + '/releases/tag/v2.2.0-beta.2'
+- var zip = repo + '/releases/download/v2.2.0-beta.2/GuangXuan-2.2-beta2-win64.zip'
+- var sha = repo + '/releases/download/v2.2.0-beta.2/GuangXuan-2.2-beta2-win64.sha256'
+- var video = 'https://www.bilibili.com/video/BV1Ps2tzXEC2/'
+- var icon = url_for('/Blogimg/guangxuan-icon.png')
+- var siteTitle = '光选 GuangXuan · 本地 AI 选片工作台'
+- var siteDesc = '光选是一款在 Windows 本机运行的 AI 选片工作台。技术、审美、遗珠三路推荐，越选越懂你；原片只读，排除不删，精选由你确认后再备份。原创代码开源。'
+
+doctype html
+html(lang='zh-CN')
+  head
+    meta(charset='UTF-8')
+    meta(name='viewport' content='width=device-width, initial-scale=1.0, viewport-fit=cover')
+    title= siteTitle
+    meta(name='description' content=siteDesc)
+    meta(name='theme-color' content='#090b0e')
+    meta(property='og:type' content='website')
+    meta(property='og:title' content=siteTitle)
+    meta(property='og:description' content=siteDesc)
+    meta(property='og:image' content='https://1trhez.github.io/Blogimg/guangxuan.webp')
+    meta(name='twitter:card' content='summary_large_image')
+    != favicon_tag('/Blogimg/guangxuan-icon.png')
+    link(rel='apple-touch-icon' href=icon)
+    link(rel='stylesheet' href=url_for(theme.asset.fontawesome))
+    link(rel='stylesheet' href=url_for('/css/guangxuan-site.css'))
+
+  body.gx
+    //- ---------- 顶部导航 ----------
+    header.gx-nav
+      .gx-wrap.gx-nav-inner
+        a.gx-brand(href='#top' aria-label='光选 GuangXuan，回到页面顶部')
+          img.gx-brand-icon(src=icon alt='' width='36' height='36')
+          span.gx-brand-word 光选
+          span.gx-brand-en GUANGXUAN
+        nav.gx-nav-links(aria-label='页面导航')
+          a(href='#pick') 三路推荐
+          a(href='#learn') 偏好学习
+          a(href='#rules') 原片边界
+          a(href=url_for('/')) 博客
+        a.gx-nav-cta(href='#download')
+          i.fas.fa-arrow-down(aria-hidden='true')
+          span 下载
+
+    main#top
+      //- ---------- 首屏 ----------
+      section.gx-hero
+        .gx-hero-glow.gx-hero-glow-warm
+        .gx-hero-glow.gx-hero-glow-cool
+        .gx-wrap
+          .gx-hero-copy
+            p.gx-eyebrow.gx-eyebrow-pill
+              span.gx-pulse
+              | 开源 · Windows 本地运行 · 2.2 Beta 2
+            h1.gx-h1 先让电脑替你
+              span 翻一遍照片。
+            p.gx-hero-lead
+              | 拍完一趟回来，最累的往往不是按快门，是面对满屏连拍，不知道从哪张看起。
+              | 光选在 Windows 本机把照片先筛一遍，把值得放大细看的往前放。最后留哪张，还是你按 P。
+            .gx-actions.gx-actions-center
+              a.gx-btn.gx-btn-primary(href=zip target='_blank' rel='noopener')
+                i.fas.fa-download(aria-hidden='true')
+                | 下载 Windows 测试版
+              a.gx-btn.gx-btn-ghost(href=repo target='_blank' rel='noopener')
+                i.fab.fa-github(aria-hidden='true')
+                | 源码仓库
+            p.gx-hero-meta
+              span v2.2 Beta 2
+              span 约 193 MiB
+              span 模型已内置，无需 Python
+
+          figure.gx-hero-shot
+            .gx-shot-frame
+              img(src=url_for('/Blogimg/workspace.webp') width='2112' height='1188' alt='光选工作台界面。左侧是相册和三路推荐，中间是带技术精选、审美精选、遗珠推荐标签的风景照片卡片，右上角是备份精选按钮。')
+            figcaption.gx-shot-caption
+              span.gx-caption-dot
+              | 工作台实拍。图库由 28 张合成演示插画组成。
+
+      //- ---------- 产品原则 ----------
+      section.gx-trust(aria-label='光选的产品原则')
+        .gx-wrap
+          ul.gx-trust-list
+            li.gx-trust-item
+              strong 本地推理
+              span 分析在这台电脑完成，照片不上传云端
+            li.gx-trust-item
+              strong 原片只读
+              span 不改写，不删除，也不自动去重
+            li.gx-trust-item
+              strong 手动备份
+              span 你点了备份，它才复制精选
+            li.gx-trust-item
+              strong 代码开源
+              span 原创代码采用 GPL-3.0-only
+
+      //- ---------- 三路推荐 ----------
+      section.gx-section.gx-pick#pick
+        .gx-wrap
+          header.gx-head.gx-head-center
+            p.gx-eyebrow 三路推荐
+            h2.gx-h2 一张好照片，
+              span.gx-soft 不只有一个答案。
+            p.gx-section-lead
+              | 一张总分榜很容易把「拍清楚了」和「我喜欢」混在一起。
+              | 光选把它们分开看，三条路径各问各的事。
+
+          .gx-paths
+            article.gx-path.gx-path-tech
+              .gx-path-head
+                span.gx-path-icon
+                  i.fas.fa-camera-retro(aria-hidden='true')
+                span.gx-path-index 01
+              h3.gx-path-title 技术精选
+              p.gx-path-copy
+                | 先查基本功。清晰度、曝光、对比度先过一遍，画面里的闭眼、失焦风险也会给提示。这一路基本不管你的口味。
+              p.gx-path-foot 清晰度 · 曝光 · 对比度 · 风险提示
+
+            article.gx-path.gx-path-aesthetic
+              .gx-path-head
+                span.gx-path-icon
+                  i.fas.fa-heart(aria-hidden='true')
+                span.gx-path-index 02
+              h3.gx-path-title 审美精选
+              p.gx-path-copy
+                | 把个人偏好放进来。画质占四成，偏好信号占六成；还没怎么标记的时候，它先用初始判断顶一阵。
+              p.gx-path-foot 画质 40% ＋ 偏好 60%
+
+            article.gx-path.gx-path-gem
+              .gx-path-head
+                span.gx-path-icon
+                  i.fas.fa-gem(aria-hidden='true')
+                span.gx-path-index 03
+              h3.gx-path-title 遗珠推荐
+              p.gx-path-copy
+                | 交片前再翻一次。它兼顾画质、偏好和画面差异，也会从连拍里补看你可能漏掉的备选。
+              p.gx-path-foot 画面差异 ＋ 连拍备选
+
+          p.gx-path-note
+            | 三路都只是推荐。看到合适的，按一下
+            kbd P
+            | ，照片才进「精选」。
+
+      //- ---------- 偏好学习与可交互演示 ----------
+      section.gx-section.gx-learn#learn
+        .gx-wrap
+          header.gx-head.gx-head-center
+            p.gx-eyebrow 偏好学习
+            h2.gx-h2 你按下的每一次 P 和 X，
+              span 都在改下一次排序。
+            p.gx-section-lead
+              | 光选通过 ONNX Runtime 在本机运行 DINOv2，把预览图转成 384 维视觉特征。模型权重靠训练得来，不拿你的照片重新训练；真正挪动个人审美分的，是你逐张给出的标记。同题材反馈分量更重，跨题材也有少量共享，批量标记不参与学习。
+
+          .gx-lab(data-gx-lab data-scenario='warm')
+            .gx-lab-top
+              .gx-lab-label
+                span.gx-live-dot
+                span 可交互演示
+                span.gx-lab-sep /
+                span.gx-lab-sub 28 张合成插画，两轮反向标记
+              .gx-toggle(role='group' aria-label='切换演示中的标记倾向')
+                button.gx-toggle-btn(type='button' data-gx-choice='warm' aria-pressed='true') 更常保留暖调
+                button.gx-toggle-btn(type='button' data-gx-choice='cool' aria-pressed='false') 反过来，保留冷调
+
+            .gx-trials
+              figure.gx-trial.is-leading(data-gx-trial='bird')
+                .gx-trial-media
+                  img(src=url_for('/Blogimg/guangxuan-warm.webp') width='847' height='470' alt='合成插画，暖色夕阳下，飞鸟掠过金色湖面与层叠群山。')
+                figcaption.gx-trial-info
+                  .gx-trial-row
+                    .gx-trial-name
+                      h3
+                        span.gx-trial-dot
+                        | 夕阳飞鸟
+                      p
+                        | 技术分
+                        b 87
+                        | ，两轮间不变
+                    .gx-score
+                      span.gx-score-label 审美分
+                      span.gx-score-num(data-gx-score='bird') 73
+                  .gx-meter(aria-hidden='true')
+                    span.gx-meter-fill(data-gx-bar='bird' style='width:73%')
+
+              figure.gx-trial(data-gx-trial='sail')
+                .gx-trial-media
+                  img(src=url_for('/Blogimg/guangxuan-cool.webp') width='847' height='470' alt='合成插画，冷色月光下，一叶白帆停在蓝色湖面与群山之间。')
+                figcaption.gx-trial-info
+                  .gx-trial-row
+                    .gx-trial-name
+                      h3
+                        span.gx-trial-dot
+                        | 月下孤帆
+                      p
+                        | 技术分
+                        b 89
+                        | ，两轮间不变
+                    .gx-score
+                      span.gx-score-label 审美分
+                      span.gx-score-num(data-gx-score='sail') 70
+                  .gx-meter(aria-hidden='true')
+                    span.gx-meter-fill(data-gx-bar='sail' style='width:70%')
+
+            .gx-lab-facts
+              span 未标记时，两张都是 65 分
+              span 每轮只额外标记另外 4 张
+              span 目标图始终没有收到标记
+
+            p.gx-lab-caveat
+              | 每轮都从零开始。第二轮把 4 个选择全部反过来，飞鸟和孤帆的排名也跟着对调。这只是 28 张合成插画上的一次演示，不证明它已经读懂所有人的审美。
+            p.gx-sr-only(data-gx-live aria-live='polite')
+
+          a.gx-film(href=video target='_blank' rel='noopener' aria-label='打开 B 站观看光选 58 秒产品演示')
+            img(src=url_for('/Blogimg/bilibili.webp') width='1800' height='352' alt='光选怎么知道你喜欢哪张？B 站产品演示，58 秒。' loading='lazy')
+          a.gx-film-mobile(href=video target='_blank' rel='noopener')
+            span.gx-film-play
+              i.fas.fa-play(aria-hidden='true')
+            span.gx-film-text
+              strong 看它怎么选片
+              small B 站产品演示，58 秒
+            i.fas.fa-arrow-right(aria-hidden='true')
+
+      //- ---------- 原片与备份边界 ----------
+      section.gx-section.gx-rules#rules
+        .gx-wrap
+          .gx-rules-grid
+            .gx-rules-intro
+              p.gx-eyebrow 原片与备份
+              h2.gx-h2 有些决定，
+                span 它不能替你做。
+              p.gx-section-lead
+                | 选片软件权限一大，就容易让人心里没底。光选能看照片、记标记；真要动文件，每一下都得你点头。
+              a.gx-text-link(href=repo + '#从整理到备份' target='_blank' rel='noopener')
+                | 看完整使用说明
+                i.fas.fa-arrow-right(aria-hidden='true')
+
+            .gx-rules-list
+              article.gx-rule
+                span.gx-rule-num 01
+                .gx-rule-body
+                  h3 原片只读
+                  p
+                    | 不改写，不删除，也不自动去重。「重复比选」把主文件内容相同、看起来近似和同一段连拍放在一起，供你放大对照。即使主文件一致，旁边跟着的 RAW 和修图记录也可能不同，这个风险不该让程序替你赌。
+              article.gx-rule
+                span.gx-rule-num 02
+                .gx-rule-body
+                  h3 标记不等于操作
+                  p
+                    | P 只写精选标记，X 只让这类往后少出现，U 用来撤回。它们都不会碰原片，按 P 也不会自动复制文件。旧版本留下的标记默认不参与学习，要不要纳入由你决定。
+              article.gx-rule
+                span.gx-rule-num 03
+                .gx-rule-body
+                  h3 备份由你按下
+                  p
+                    | 只有你点了「备份精选」，光选才会往备份目录复制。它按原目录结构成组处理 RAW、JPEG 和关联文件，校验内容，碰到同名但内容不同的文件会停下，不覆盖。撤回标记不会删掉已经备份的副本。
+
+              aside.gx-alert(role='note' aria-label='备份精选提醒')
+                span.gx-alert-tag 留意
+                div
+                  strong 备份精选会处理所有相册的待备份照片，不限当前筛选。
+                  p 点之前先看一眼右上角的数量。图库快照只保存数据库，不含原片。
+
+      //- ---------- 下载 ----------
+      section.gx-section.gx-download#download
+        .gx-wrap
+          .gx-download-card
+            .gx-download-glow
+            .gx-download-inner
+              p.gx-eyebrow 开始用用看
+              h2.gx-h2 今晚的照片，
+                span 让它先看一遍。
+              p.gx-download-lead
+                | 光选 2.2 Beta 2 已打包成 Windows 完整版。解压就能启动，不用配置 Python 或另下模型。
+
+              .gx-actions.gx-actions-left
+                a.gx-btn.gx-btn-primary(href=zip target='_blank' rel='noopener')
+                  i.fas.fa-download(aria-hidden='true')
+                  | 下载 Windows 测试版
+                a.gx-btn.gx-btn-ghost(href=repo target='_blank' rel='noopener')
+                  i.fab.fa-github(aria-hidden='true')
+                  | GitHub 仓库
+
+              ul.gx-specs
+                li Windows 10 / 11 x64
+                li 约 193 MiB
+                li 模型与运行环境已内置
+                li 原创代码 GPL-3.0-only
+
+              .gx-beta-note
+                strong 第一次打开，先拿几十张照片的副本试。
+                p
+                  | 这是尚未代码签名的测试版，Windows 可能提示未知发布者。下载后建议先核对 SHA-256。遇到问题，欢迎带上 Windows 版本、光选版本、相机型号和复现步骤去 Issues；原片、私人路径、日志、缩略图、标记和快照别往公开区放。
+
+              .gx-download-links
+                a(href=release target='_blank' rel='noopener') Release 更新说明
+                a(href=sha target='_blank' rel='noopener') SHA-256 校验文件
+                a(href=repo + '/issues' target='_blank' rel='noopener') 反馈问题
+
+    //- ---------- 页脚 ----------
+    footer.gx-footer
+      .gx-wrap
+        .gx-footer-main
+          .gx-footer-brand
+            img(src=icon alt='' width='40' height='40')
+            div
+              strong 光选 GuangXuan
+              p
+                span.gx-clause 把第一遍选片交给电脑，
+                span.gx-clause 最后留哪张还是你说了算。
+          nav.gx-footer-links(aria-label='相关链接')
+            a(href=repo target='_blank' rel='noopener') GitHub
+            a(href=video target='_blank' rel='noopener') B 站演示
+            a(href=repo + '/blob/main/README.md' target='_blank' rel='noopener') 使用说明
+            a(href=url_for('/projects/')) 项目列表
+            a(href=url_for('/')) 返回博客
+        .gx-footer-bottom
+          span © 2027 1TRhez
+          span 项目页为独立设计
+
+    script(src=url_for('/js/guangxuan-site.js') defer)
