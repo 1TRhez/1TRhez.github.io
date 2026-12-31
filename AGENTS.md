@@ -8,7 +8,7 @@
 
 ## 最近交接（72 小时滚动）
 
-**2027-01-01 05:17 光选开源文章与项目官网（本地验收完成，待推送）**：在隔离 worktree `.review/guangxuan-20270101`（基于 `58a6a37`）发布新文章 `blog/source/_posts/guangxuan-open-source.md`（2027-01-01，标题「光选开源了，先让电脑替我翻一遍照片」），新增独立官网 `/projects/guangxuan/`（`blog/layout/project-guangxuan.pug`、`blog/source/projects/guangxuan/index.md`、独立 `blog/source/css/guangxuan-site.css` 与 `blog/source/js/guangxuan-site.js`）及对应截图/封面/图标资源，并在 `blog/source/_data/projects.yml` 置顶项目卡。官网无第三方依赖：响应式导航、三路推荐分栏、偏好演示冷暖切换与 28 张样本学习模拟、原片边界说明、下载与 SHA-256 校验入口；配色、字体和交互仅作用于新页 `.gx-*`，不改主题。项目新增 YAML 静态源后同步 `studio/archive.json` 为 14 项（9 变更、4 项目、1 友链），`test/space.test.js` 项目计数改 4；`studio/legacy.js` 的日期型项目发布时刻改按当日零点（原为中午，会让当天新项目在公开 Space 接口延迟到中午），既有项目仅时间戳提前 12 小时且已同步基线。验证：`npm test` 82/82、`npm run check:worker`、`COMMENTS_API=https://trhez-studio.pages.dev npm run build`（14 篇/167 文件）均通过；Edge CDP 本地检查官网 8 视口无横向溢出、图片全载、导航/分栏/学习模拟/回滚重置正常，文章桌面与 390 像素移动版正文两图全载且无溢出，项目列表桌面/移动版正常。尚未提交、推送或核验 Actions；目标为 `origin/main`，上线后补记。
+**2027-01-01 05:21 光选开源文章与项目官网（已上线并验证）**：在隔离 worktree `.review/guangxuan-20270101`（基于 `58a6a37`）发布新文章 `blog/source/_posts/guangxuan-open-source.md`（2027-01-01，标题「光选开源了，先让电脑替我翻一遍照片」），新增独立官网 `/projects/guangxuan/`（`blog/layout/project-guangxuan.pug`、`blog/source/projects/guangxuan/index.md`、独立 `blog/source/css/guangxuan-site.css` 与 `blog/source/js/guangxuan-site.js`）及对应截图/封面/图标资源，并在 `blog/source/_data/projects.yml` 置顶项目卡。官网无第三方依赖：响应式导航、三路推荐分栏、偏好演示冷暖切换与 28 张样本学习模拟、原片边界说明、下载与 SHA-256 校验入口；配色、字体和交互仅作用于新页 `.gx-*`，不改主题。项目新增 YAML 静态源后同步 `studio/archive.json` 为 14 项（9 变更、4 项目、1 友链），`test/space.test.js` 项目计数改 4；`studio/legacy.js` 的日期型项目发布时刻改按当日零点（原为中午，会让当天新项目在公开 Space 接口延迟到中午），既有项目仅时间戳提前 12 小时且已同步基线。验证：`npm test` 82/82、`npm run check:worker`、`COMMENTS_API=https://trhez-studio.pages.dev npm run build`（14 篇/167 文件）均通过；Edge CDP 本地检查官网 8 视口无横向溢出、图片全载、导航/分栏/学习模拟/回滚重置正常，文章桌面与 390 像素移动版正文两图全载且无溢出，项目列表桌面/移动版正常。提交 `2570c80f990c6e5dd3f7465bda50e6e0c4a6d215` 已推送 `origin/main`；GitHub Actions run 53040040194 的 build、deploy 均 success，正式站文章、官网、项目列表、CSS/JS 与全部新图片实测 HTTP 200，官网正文和区块完整。本机 Git HTTPS 经系统本地代理 `http://127.0.0.1:10808` 才推送成功，直接连接曾多次 reset；维护记录另随文档提交推送。
 
 ## 0. 开工前先看这五条
 
@@ -126,4 +126,4 @@ $r = Invoke-RestMethod "$base/api/comments?path=/2026/12/20/guangxuan/" -Headers
 
 ## 变更记录
 
-- **2027-01-01 光选开源文章与项目官网**：新增 2027-01-01 开源文章及 Windows Beta 2 下载/校验说明，独立响应式产品页上线并添加项目卡、封面与演示资源；`archive.json`/`legacy.js` 同步第四个静态项目并将日期型项目发布时刻改为本地零点。82 项测试、Worker 检查、正式构建及本地 Edge 桌面/移动验收通过，待记录推送与正式站结果。
+- **2027-01-01 光选开源文章与项目官网**：新增 2027-01-01 开源文章及 Windows Beta 2 下载/校验说明，独立响应式产品页上线并添加项目卡、封面与演示资源；`archive.json`/`legacy.js` 同步第四个静态项目并将日期型项目发布时刻改为本地零点。82 项测试、Worker 检查、正式构建及本地 Edge 桌面/移动验收通过；提交 `2570c80` 已推送 main，Actions build/deploy 成功，正式站资源与内容已核验。
